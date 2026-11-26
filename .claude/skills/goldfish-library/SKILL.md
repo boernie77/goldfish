@@ -1518,4 +1518,9 @@ Musik-UI unverändert bewusst schlank).
   korrekt, auf dem anderen nur die Videos (Bild-Ordner mit Videos fielen im Flat-Zweig raus). „Hinzugefügt" sortiert
   Ordner nach jüngstem Inhalt (`mergeImageFolders` nimmt MAX aus Video- und Bild-`addedAt`) und Bilder nach `addedAt`;
   Breadcrumb zeigt „🖼 N Ordner mit Bildern · M Bilder" der sichtbaren Ebene (`showImageLevelSummary`).
-- Offen: native Apps (Mac/iOS/tvOS/Android/Fire TV/Linux) zeigen Bilder noch nicht; Bilder erscheinen nicht in der Suche.
+- **Native Apps (seit 26.11.2026):** Android 1.4.4 (114), Fire TV 0.5.6 (47), Linux 1.0.12, Mac 1.23/281, iOS 1.24/236,
+  tvOS 1.19/39 zeigen Bild-Ordner (`?images=1`), Bildkacheln (`/api/images/{id}/thumb`), Vollbild-Betrachter
+  (`/api/images/{id}/file`) mit Diashow (5 s), Zähler „🖼 N Ordner mit Bildern · M Bilder" und sortieren bei
+  „Hinzugefügt" Ordner+Bilder. Gleiche Regeln wie der Browser (nie flatten; Ordner ohne Drilldown = Videos flach +
+  nur Bild-Unterordner). Eine reine Bilder-Bibliothek = Bibliothek mit „🖼 Bilder" ohne Videos.
+  Verschieben/Löschen von Bildern bleibt browser-only. Bilder erscheinen nicht in der Suche.
