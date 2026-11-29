@@ -37,6 +37,8 @@ const state = {
   // Bitrate je Bibliotheksart (seit 1.6.23) — Default AUS, die Meta-Zeile bricht nicht um.
   showBitrateMovies: (() => { try { return localStorage.getItem("showBitrateMovies") === "1"; } catch { return false; } })(),
   showBitrateTv: (() => { try { return localStorage.getItem("showBitrateTv") === "1"; } catch { return false; } })(),
+  // Datum auf Privat-Kacheln (seit 1.6.24): "released" (Default) oder "added".
+  tileDateKind: (() => { try { return localStorage.getItem("tileDateKind") === "added" ? "added" : "released"; } catch { return "released"; } })(),
   showBitratePrivate: (() => { try { return localStorage.getItem("showBitratePrivate") === "1"; } catch { return false; } })(),
   // Oberflächen-Stil (Topbar/Bibliotheks-Leiste/Hintergrund) + Player-Steuerleiste,
   // beide rein optisch, per-User/-Browser via localStorage — siehe applyUiSkin()

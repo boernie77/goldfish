@@ -909,7 +909,11 @@ function renderCard(it, opts = {}) {
   // stehen ... für jede Bibliothek im Menü ein oder ausblenden". Bei
   // movies/tv steht das Jahr bereits aus TMDB auf der Infokarte, dort ist
   // showReleaseDate serverseitig immer false).
-  const released = (itLib && itLib.showReleaseDate === true) ? fmtDate(it.releasedAt) : "";
+  // Welches Datum (seit 1.6.24, Menü „Anzeige"): Aufnahme-/Erscheinungsdatum
+  // aus den Datei-Tags (releasedAt) oder „Hinzugefügt am" (addedAt).
+  const dateAdded = state.tileDateKind === "added";
+  const released = (itLib && itLib.showReleaseDate === true) ? fmtDate(dateAdded ? it.addedAt : it.releasedAt) : "";
+  const releasedTitle = dateAdded ? "Hinzugefügt am" : "Aufnahme-/Erscheinungsdatum";
   const rating = it.metadata && it.metadata.rating
     ? `<span class="rating">★ ${it.metadata.rating.toFixed(1)}</span>` : "";
   // Click-baren Haken einblenden: dimmt sich bei ungesehen, leuchtet grün bei gesehen.
@@ -1023,7 +1027,7 @@ function renderCard(it, opts = {}) {
         ${showSize ? `<span>${fmtSize(it.sizeBytes)}</span>` : ""}
         ${bitrateLabel ? `<span class="card-bitrate" title="Bitrate">${bitrateLabel}</span>` : ""}
         ${it.metadataConfirmed ? `<span class="confirmed-tick" title="Zuordnung bestätigt">✓</span>` : ""}
-        ${released && !subtitle && !episodeName ? `<span>${released}</span>` : ""}
+        ${released && !subtitle && !episodeName ? `<span title="${releasedTitle}">${released}</span>` : ""}
       </div>
       ${episodeGroup ? `<div class="card-group${isTatort ? " is-tatort" : ""}" data-group-link="1" title="Alle Folgen: ${escapeHTML(episodeGroup)}">${escapeHTML(episodeGroup)}</div>` : ""}
       ${showFilenameLine ? `<div class="card-filename" title="${escapeHTML(it.relPath || it.path || "")}">${escapeHTML(channelTop ? (it.title || cardFileName(it)) : (title === rawTitle && cardFolderPath(it)) ? cardFolderPath(it) : cardFileName(it))}</div>` : ""}

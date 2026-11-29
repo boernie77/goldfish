@@ -549,6 +549,9 @@ Refactor-Verlauf: app.js startete bei 7531 Zeilen und endete bei **1371 Zeilen (
   `showBitrateMovies/Tv/Private`, **Default AUS** (`.card-meta` bricht nicht um). `fmtBitrate(it)`
   in helpers.js nimmt `bitrateKbps` (ffprobe), sonst Größe×8÷Dauer; Ausgabe „8.4 Mbit/s".
   Nur Web-UI, die Apps zeigen sie nicht.
+- Datumsart auf Privat-Kacheln: seit 1.6.24 Auswahl im Menü „Anzeige" (`#displayPrefsDateKind`,
+  localStorage `tileDateKind` = `released` (Default, Datei-Tags/mtime) | `added` (`addedAt`)).
+  Ob überhaupt ein Datum erscheint, bleibt der Admin-Schalter „📅 Datum" je Bibliothek.
 
 ### Tatort-Kachel: Folgennummer + Größen (seit 1.5.26/1.5.27, 2026-10-24)
 - Nur Ordner `Tatort`: die fortlaufende Nummer steckt im Dateinamen (`Tatort.S1972E0019.…`, ORF `E186a`);

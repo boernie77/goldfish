@@ -572,6 +572,17 @@ function openDisplayPrefsDialog() {
     };
   }
 
+  // Datum auf Privat-Kacheln: Erscheinungs- oder Hinzugefügt-Datum (seit 1.6.24).
+  const dateSel = $("#displayPrefsDateKind");
+  if (dateSel) {
+    dateSel.value = state.tileDateKind === "added" ? "added" : "released";
+    dateSel.onchange = () => {
+      state.tileDateKind = dateSel.value === "added" ? "added" : "released";
+      try { localStorage.setItem("tileDateKind", state.tileDateKind); } catch {}
+      loadItems();
+    };
+  }
+
   if (!dlg.open) dlg.showModal();
 }
 

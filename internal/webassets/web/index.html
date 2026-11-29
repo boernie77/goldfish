@@ -1205,7 +1205,15 @@
     <span>Bitrate auf Privat-Kacheln anzeigen</span>
     <span class="switch"><input id="displayPrefsBitratePrivate" type="checkbox" /><span class="slider"></span></span>
   </label>
-  <p class="hint" style="margin:2px 0 0">Größe und Bitrate gelten für diesen Browser, wie die Dateinamen.</p>
+  <label class="switch-row">
+    <span>Datum auf Privat-Kacheln</span>
+    <select id="displayPrefsDateKind">
+      <option value="released">Aufnahme-/Erscheinungsdatum</option>
+      <option value="added">Hinzugefügt am</option>
+    </select>
+  </label>
+  <p class="hint" style="margin:2px 0 12px">Erscheint nur in Bibliotheken, bei denen in der Bibliotheksverwaltung „📅 Datum“ eingeschaltet ist.</p>
+  <p class="hint" style="margin:2px 0 0">Größe, Bitrate und Datumsart gelten für diesen Browser, wie die Dateinamen.</p>
 
   <hr style="border:none; border-top:1px solid var(--border); margin:16px 0">
 
