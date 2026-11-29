@@ -1144,6 +1144,11 @@ Stufe 2 — maximal ein zusätzlicher Fehlversuch, nie eine tote Wiedergabe.
 - `ParseEpisodeFile` — TV-Kontext, zusätzlich 3–4-stellige Episode-Codes:
   `104` → S1E04, `1004` → S10E04. Jahre (1900–2099) explizit ausgeschlossen,
   Plausibilität: Season 1–29, Episode 1–99.
+  **Fallback seit 1.6.22** (`seasonFolderTrailingCode`): Klebt die Zahl ohne Trenner
+  am Namensende (`M40X.HSLMFLKSMFLKSMN.x7p102.mkv`, Fall „Masters of Sex" S01), wird
+  sie nur gewertet, wenn der nächstgelegene Ordner mit Staffel-Marker (`S01`,
+  `Season 1`, `Staffel 1`) genau dieselbe Staffel nennt (102 → S1E02). Ohne
+  Staffel-Ordner oder bei abweichender Staffel → keine Folge (schützt vor `x264` u. Ä.).
 - `ParseFolder` — Show-Name + Jahr aus Ordnernamen (z. B. `Banshee (2013)`).
 - Release-Trash wird rausgestrippt: `1080p`, `x264`, `BluRay`, `GERMAN`, `DL`, `-GROUP`, …
 - **`variants.go`**: `ExpandCandidates(title)` erzeugt zusätzliche Such-Varianten:
