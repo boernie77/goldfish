@@ -122,10 +122,10 @@ func TestParseEpisodeFile_NumericCodes(t *testing.T) {
 // Auch im TV-Kontext duerfen Jahre nicht als Episoden gelesen werden.
 func TestParseEpisodeFile_YearsExcluded(t *testing.T) {
 	tests := []string{
-		"Show 1999.mkv",       // Jahr → keine S19E99
-		"Show 2024.mkv",       // Jahr → keine S20E24
-		"Show 1900.mkv",       // unteres Jahr-Limit
-		"Show 2099.mkv",       // oberes Jahr-Limit
+		"Show 1999.mkv", // Jahr → keine S19E99
+		"Show 2024.mkv", // Jahr → keine S20E24
+		"Show 1900.mkv", // unteres Jahr-Limit
+		"Show 2099.mkv", // oberes Jahr-Limit
 	}
 	for _, path := range tests {
 		t.Run(path, func(t *testing.T) {
@@ -195,9 +195,9 @@ func TestDeleetify(t *testing.T) {
 		{"G3rm4n", "German"},
 		{"Undispu73d", "Undisputed"},
 		{"L4ngs4m", "Langsam"},
-		{"2019", "2019"},                    // reine Zahl bleibt
+		{"2019", "2019"},                             // reine Zahl bleibt
 		{"S1trb L4ngs4m 1988", "Sitrb Langsam 1988"}, // S1trb hat zu wenig Buchstaben (nur 4) → bleibt? Test: 4 letters/1 digit → letters > digits → wird umgewandelt
-		{"abc", "abc"},                      // zu kurz fuer Deleet (< 4)
+		{"abc", "abc"},                               // zu kurz fuer Deleet (< 4)
 	}
 	for _, tt := range tests {
 		t.Run(tt.in, func(t *testing.T) {
@@ -266,9 +266,9 @@ func TestLongestWord(t *testing.T) {
 		in, want string
 	}{
 		{"a b cd efgh ij", "efgh"},
-		{"foo bar.", ""},     // beide < 4 Zeichen (Trim entfernt den Punkt) → leer
-		{"abcd", "abcd"},     // genau 4 Zeichen ist OK
-		{"abc", ""},          // < 4 Zeichen → leer
+		{"foo bar.", ""}, // beide < 4 Zeichen (Trim entfernt den Punkt) → leer
+		{"abcd", "abcd"}, // genau 4 Zeichen ist OK
+		{"abc", ""},      // < 4 Zeichen → leer
 		{"", ""},
 		{"Sitrb Langsam 1988", "Langsam"}, // laengstes Token mit >= 4
 	}
@@ -279,5 +279,30 @@ func TestLongestWord(t *testing.T) {
 				t.Errorf("longestWord(%q) = %q, want %q", tt.in, got, tt.want)
 			}
 		})
+	}
+}
+
+// Verschleierte Release-Namen: Folgennummer klebt an Buchstaben ("x7p102"),
+// Staffel steht nur im Ordner. Zahl muss zur Ordner-Staffel passen.
+func TestParseEpisodeFile_SeasonFolderTrailingCode(t *testing.T) {
+	tests := []struct {
+		path         string
+		wantEp       bool
+		wantS, wantE int
+	}{
+		{"Masters of Sex (2013)/Masters of Sex/Master of Sex S01/M40X.HSLMFLKSMFLKSMN.x7p102/M40X.HSLMFLKSMFLKSMN.x7p102.mkv", true, 1, 2},
+		{"Masters of Sex (2013)/Masters of Sex/Master of Sex S01/M40X.HSLMFLKSMFLKSMN.x7p112/M40X.HSLMFLKSMFLKSMN.x7p112.mkv", true, 1, 12},
+		{"Masters of Sex (2013)/Masters of Sex/Master of Sex S01/M40X.HSLMFLKSMFLKSMN.x7p.101/M40X.HSLMFLKSMFLKSMN.x7p.101.mkv", true, 1, 1},
+		{"Show/Staffel 2/abcx7p205.mkv", true, 2, 5},
+		// Staffel passt nicht zur Endzahl → keine Folge
+		{"Show/Season 1/Show.x264.mkv", false, 0, 0},
+		// kein Staffel-Ordner → keine Folge
+		{"Show/abcx7p102.mkv", false, 0, 0},
+	}
+	for _, tt := range tests {
+		got := ParseEpisodeFile(tt.path)
+		if got.IsEpisode != tt.wantEp || got.Season != tt.wantS || got.Episode != tt.wantE {
+			t.Errorf("%s: got S%dE%d ep=%v, want S%dE%d ep=%v", tt.path, got.Season, got.Episode, got.IsEpisode, tt.wantS, tt.wantE, tt.wantEp)
+		}
 	}
 }

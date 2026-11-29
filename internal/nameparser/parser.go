@@ -99,14 +99,60 @@ func ParseSegmentStrict(segment string) Parsed {
 
 // ParseEpisodeFile extrahiert Metadaten im TV-Kontext.
 // Zusätzlich zu SxxExx/NxN werden 3-4-stellige Zahlen als Episode-Codes erkannt:
-//   "Derrick 104.avi"           → S1E04
-//   "The Wire 304 Dead Soldiers" → S3E04
-//   "Show 1004.mkv"             → S10E04
+//
+//	"Derrick 104.avi"           → S1E04
+//	"The Wire 304 Dead Soldiers" → S3E04
+//	"Show 1004.mkv"             → S10E04
+//
 // Jahre (1900–2099) werden ausgeschlossen.
 func ParseEpisodeFile(path string) Parsed {
 	name := filepath.Base(path)
 	name = strings.TrimSuffix(name, filepath.Ext(name))
-	return parseString(name, true)
+	p := parseString(name, true)
+	if !p.IsEpisode {
+		if s, e, ok := seasonFolderTrailingCode(path, name); ok {
+			p.Season, p.Episode, p.IsEpisode = s, e, true
+		}
+	}
+	return p
+}
+
+// Staffel-Marker in Ordnernamen: "Master of Sex S01", "Season 2", "Staffel 03".
+var reFolderSeason = regexp.MustCompile(`(?i)(?:\bS|\bSeason\s*|\bStaffel\s*)(\d{1,2})\b`)
+
+// Zahl ganz am Ende des Dateinamens, auch ohne Trenner davor ("x7p102").
+var reTrailingCode = regexp.MustCompile(`(\d{3,4})$`)
+
+// seasonFolderTrailingCode erkennt verschleierte Release-Namen wie
+// "Master of Sex S01/M40X.HSLMFLKSMFLKSMN.x7p102/M40X.HSLMFLKSMFLKSMN.x7p102.mkv":
+// Die Folgennummer klebt ohne Trenner an anderen Zeichen, daher greift der
+// normale \b-Zahlencode nicht. Nur wenn ein übergeordneter Ordner die Staffel
+// nennt UND die Endzahl mit genau dieser Staffel beginnt (102 → S1E02), wird sie
+// als Folge gewertet — so wird ein zufälliges "x264" o. Ä. nicht zur Folge.
+func seasonFolderTrailingCode(path, base string) (int, int, bool) {
+	m := reTrailingCode.FindStringSubmatch(base)
+	if m == nil {
+		return 0, 0, false
+	}
+	num, _ := strconv.Atoi(m[1])
+	season, episode := num/100, num%100
+	if season < 1 || episode < 1 {
+		return 0, 0, false
+	}
+	segs := strings.Split(filepath.ToSlash(filepath.Dir(path)), "/")
+	for i := len(segs) - 1; i >= 0; i-- {
+		work := strings.NewReplacer(".", " ", "_", " ").Replace(segs[i])
+		fm := reFolderSeason.FindStringSubmatch(work)
+		if fm == nil {
+			continue
+		}
+		s, _ := strconv.Atoi(fm[1])
+		if s == season {
+			return season, episode, true
+		}
+		return 0, 0, false
+	}
+	return 0, 0, false
 }
 
 // ParseFolder extrahiert Titel + Jahr aus einem Ordnernamen.
