@@ -545,6 +545,10 @@ Refactor-Verlauf: app.js startete bei 7531 Zeilen und endete bei **1371 Zeilen (
   `showSizeMovies/Tv/Private`, Default an — wie die Dateinamen. (1.4.61 hatte kurz einen
   Admin-Schalter pro Bibliothek; auf User-Wunsch wieder ausgebaut, Spalte show_file_size bleibt
   in bestehenden DBs ungenutzt liegen.) Apps beachten die Kommissar-Zeile noch nicht.
+- Bitrate: seit 1.6.23 ebenfalls im Menü „Anzeige" je Bibliotheksart, localStorage
+  `showBitrateMovies/Tv/Private`, **Default AUS** (`.card-meta` bricht nicht um). `fmtBitrate(it)`
+  in helpers.js nimmt `bitrateKbps` (ffprobe), sonst Größe×8÷Dauer; Ausgabe „8.4 Mbit/s".
+  Nur Web-UI, die Apps zeigen sie nicht.
 
 ### Tatort-Kachel: Folgennummer + Größen (seit 1.5.26/1.5.27, 2026-10-24)
 - Nur Ordner `Tatort`: die fortlaufende Nummer steckt im Dateinamen (`Tatort.S1972E0019.…`, ORF `E186a`);
