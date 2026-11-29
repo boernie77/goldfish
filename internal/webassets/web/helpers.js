@@ -108,6 +108,21 @@ function fmtSize(bytes) {
   return `${n.toFixed(n < 10 ? 1 : 0)} ${units[i]}`;
 }
 
+// Bitrate einer Datei als "8.4 Mbit/s" / "720 kbit/s". Bevorzugt den von ffprobe
+// gelieferten Wert (bitrateKbps); fehlt der, wird aus Größe ÷ Dauer gerechnet.
+function fmtBitrate(it) {
+  let kbps = it && it.bitrateKbps > 0 ? it.bitrateKbps : 0;
+  if (!kbps && it && it.sizeBytes > 0 && it.durationSec > 0) {
+    kbps = Math.round(it.sizeBytes * 8 / it.durationSec / 1000);
+  }
+  if (!kbps) return "";
+  if (kbps >= 1000) {
+    const m = kbps / 1000;
+    return `${m.toFixed(m < 10 ? 1 : 0)} Mbit/s`;
+  }
+  return `${kbps} kbit/s`;
+}
+
 // Formatiert ISO-Date als deutsches Tagesdatum.
 // `isNaN(date)` ist hier intentional — coerced Date zu NaN bei „Invalid Date";
 // Number.isNaN waere streng und wuerde immer false liefern.

@@ -886,6 +886,13 @@ function renderCard(it, opts = {}) {
     : itLib.kind === "tv" ? state.showSizeTv !== false
     : itLib.kind === "private" ? state.showSizePrivate !== false
     : true;
+  // Bitrate je Bibliotheksart (Menü „Anzeige", seit 1.6.23), Default aus.
+  const showBitrate = !!itLib && (
+    itLib.kind === "movies" ? state.showBitrateMovies === true
+    : itLib.kind === "tv" ? state.showBitrateTv === true
+    : itLib.kind === "private" ? state.showBitratePrivate === true
+    : false);
+  const bitrateLabel = showBitrate ? fmtBitrate(it) : "";
   const showFilenameLine = itLib && itLib.kind === "movies" ? state.showFilenameMovies
     : itLib && itLib.kind === "tv" ? state.showFilenameTv
     : true;
@@ -1014,6 +1021,7 @@ function renderCard(it, opts = {}) {
           isMusicLib ? (it.trackNo ? `<span>Track ${it.trackNo}</span>` : "") :
           (subtitle ? `<span>${escapeHTML(subtitle)}</span>` : `<span>${it.width || "?"}×${it.height || "?"}</span>`)}
         ${showSize ? `<span>${fmtSize(it.sizeBytes)}</span>` : ""}
+        ${bitrateLabel ? `<span class="card-bitrate" title="Bitrate">${bitrateLabel}</span>` : ""}
         ${it.metadataConfirmed ? `<span class="confirmed-tick" title="Zuordnung bestätigt">✓</span>` : ""}
         ${released && !subtitle && !episodeName ? `<span>${released}</span>` : ""}
       </div>

@@ -1436,6 +1436,8 @@ body.selection-mode .track-row-select { display: flex; }
   display: flex;
   gap: 8px;
 }
+/* Bitrate in der Meta-Zeile (seit 1.6.23): nie umbrechen, nicht schrumpfen. */
+.card-meta .card-bitrate { white-space: nowrap; flex-shrink: 0; }
 /* Bestaetigt-Haken inline in der Meta-Zeile (neben Dateigroesse).
    Klein, gruen, dezent — nur als Hinweis, nicht als Klick-Element. */
 .card-meta .confirmed-tick {

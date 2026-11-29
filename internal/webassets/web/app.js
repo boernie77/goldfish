@@ -34,6 +34,10 @@ const state = {
   showSizeMovies: (() => { try { return localStorage.getItem("showSizeMovies") !== "0"; } catch { return true; } })(),
   showSizeTv: (() => { try { return localStorage.getItem("showSizeTv") !== "0"; } catch { return true; } })(),
   showSizePrivate: (() => { try { return localStorage.getItem("showSizePrivate") !== "0"; } catch { return true; } })(),
+  // Bitrate je Bibliotheksart (seit 1.6.23) — Default AUS, die Meta-Zeile bricht nicht um.
+  showBitrateMovies: (() => { try { return localStorage.getItem("showBitrateMovies") === "1"; } catch { return false; } })(),
+  showBitrateTv: (() => { try { return localStorage.getItem("showBitrateTv") === "1"; } catch { return false; } })(),
+  showBitratePrivate: (() => { try { return localStorage.getItem("showBitratePrivate") === "1"; } catch { return false; } })(),
   // Oberflächen-Stil (Topbar/Bibliotheks-Leiste/Hintergrund) + Player-Steuerleiste,
   // beide rein optisch, per-User/-Browser via localStorage — siehe applyUiSkin()
   // und player.js applyPlayerSkin(). User-Wunsch 2026-09-08 nach Vorschau-Artifact

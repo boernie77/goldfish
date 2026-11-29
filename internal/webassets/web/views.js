@@ -559,10 +559,12 @@ function openDisplayPrefsDialog() {
     loadItems();
   };
   // Dateigröße je Bibliotheksart (seit 1.4.62) — gleiches Muster wie oben.
-  for (const [id, key] of [["#displayPrefsSizeMovies", "showSizeMovies"], ["#displayPrefsSizeTv", "showSizeTv"], ["#displayPrefsSizePrivate", "showSizePrivate"]]) {
+  // Bitrate (seit 1.6.23) läuft über dieselbe Schleife; Default dort AUS (=== true).
+  for (const [id, key] of [["#displayPrefsSizeMovies", "showSizeMovies"], ["#displayPrefsSizeTv", "showSizeTv"], ["#displayPrefsSizePrivate", "showSizePrivate"],
+    ["#displayPrefsBitrateMovies", "showBitrateMovies"], ["#displayPrefsBitrateTv", "showBitrateTv"], ["#displayPrefsBitratePrivate", "showBitratePrivate"]]) {
     const box = $(id);
     if (!box) continue;
-    box.checked = state[key] !== false;
+    box.checked = key.startsWith("showBitrate") ? state[key] === true : state[key] !== false;
     box.onchange = () => {
       state[key] = box.checked;
       try { localStorage.setItem(key, box.checked ? "1" : "0"); } catch {}
