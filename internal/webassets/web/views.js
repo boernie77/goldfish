@@ -58,6 +58,8 @@ function renderHomeView(grid, data) {
       // die erste Fassung (kleines 16:9-Bild vor unscharfer Kopie) sah laut
       // User „furchtbar" aus.
       if (!card.classList.contains("card--poster")) card.classList.add("home-card--fit");
+      // Startseite hat ein eigenes 2:3-Format (home-card--fit) — nicht das 3:4 der Bibliotheken.
+      card.classList.remove("card--portrait");
       // Jede Kachel, die nur das Vorschaubild hat (kein Poster), holt das
       // Hochformat-Bild — auch Folgen in Serien-Bibliotheken ohne eigene
       // Zuordnung (Tatort): für die liefert der Server dort das Cover des

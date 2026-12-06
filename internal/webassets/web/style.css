@@ -4625,6 +4625,7 @@ button.danger:hover { background: #991b1b; }
    zentral über --image-tile-ratio änderbar (3 / 4 = klassisches Foto-Hochformat,
    2 / 3 wäre Poster-Format). */
 .card.card--portrait .thumb { aspect-ratio: var(--image-tile-ratio, 3 / 4); }
+.card.card--portrait { contain-intrinsic-size: 200px 340px; }
 /* In Bilder-Bibliotheken ALLE Kacheln im Hochformat (grid.js setzt grid--portrait). */
 .grid.grid--portrait .card .thumb { aspect-ratio: var(--image-tile-ratio, 3 / 4); }
 .grid.grid--portrait .card { contain-intrinsic-size: 200px 340px; }

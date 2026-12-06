@@ -639,7 +639,7 @@ function renderFolderCard(f) {
   // Poster-Format bei Movies/TV-Libs (Show-Poster), 16:9 bei Privat
   const activeLib = state.libraries.find(l => l.id == state.currentLibrary);
   const isPosterLib = activeLib && (activeLib.kind === "movies" || activeLib.kind === "tv");
-  el.className = "card folder" + (isPosterLib ? " card--poster" : "");
+  el.className = "card folder" + (isPosterLib ? " card--poster" : "") + (activeLib && activeLib.kind === "private" ? " card--portrait" : "");
   el.tabIndex = 0;
   el.setAttribute("role", "button");
   // Damit die Alphabet-Sidebar zu Folder-Kacheln springen kann:
@@ -770,7 +770,9 @@ function renderCard(it, opts = {}) {
   // Musik-Bibliotheken (seit 2026-09-04): quadratisches Album-Cover statt
   // 2:3-Poster oder 16:9-Thumbnail, siehe .card--square in style.css.
   const isMusicLib = itLib && itLib.kind === "music";
-  el.className = "card" + (it.watched ? " watched" : "") + (isPosterLib ? " card--poster" : "") + (isMusicLib ? " card--square" : "");
+  // Private Bibliotheken (z. B. YouTube-Downloads): Hochformat statt 16:9 (seit 1.6.33).
+  const isPrivateLib = itLib && itLib.kind === "private";
+  el.className = "card" + (it.watched ? " watched" : "") + (isPosterLib ? " card--poster" : "") + (isMusicLib ? " card--square" : "") + (isPrivateLib ? " card--portrait" : "");
   el.tabIndex = 0;
   el.setAttribute("role", "button");
 

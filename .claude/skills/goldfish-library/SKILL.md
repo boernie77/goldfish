@@ -1551,4 +1551,7 @@ Musik-UI unverändert bewusst schlank).
 - **Seit 1.6.32: In Bilder-Bibliotheken sind ALLE Kacheln hochformatig** (Ordner, Videos, Bilder): `loadItemsBody` setzt
   `grid--portrait` am `#grid` (nur bei `imagesEnabled`, nicht Musik/Playlists), CSS `.grid.grid--portrait .card .thumb`
   nutzt `--image-tile-ratio` (Default 3 / 4). Zurück auf gemischte Formate: Zeile mit `toggle("grid--portrait"` auf `false` setzen.
+- **Seit 1.6.33: auch private Bibliotheken (YouTube etc.) hochformatig.** `renderCard`/`renderFolderCard` setzen `card--portrait`
+  bei `kind === "private"` (Item-Kachel nach der Bibliothek des Items, daher auch in Favoriten/Suche/Playlists); die Startseite
+  behält ihr eigenes 2:3 (`home-card--fit`, `card--portrait` wird dort entfernt). Filme/Serien bleiben 2:3-Poster, Musik quadratisch.
 
