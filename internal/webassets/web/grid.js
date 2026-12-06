@@ -1538,9 +1538,11 @@ async function loadItemsBody() {
   // Bilder (nur Bibliotheken mit "🖼 Bilder"): die Bilder, die direkt im
   // aktuellen Ordner liegen. Nicht bei Suche (die zeigt Videos).
   let images = [];
-  if (lib && lib.imagesEnabled && !searching) {
+  if (lib && lib.imagesEnabled) {
     try {
-      images = await api(`/api/libraries/${state.currentLibrary}/images?folder=${encodeURIComponent(state.currentFolder || "")}`);
+      // Suche: Bilder per Titel/Pfad im Ordner samt Unterordnern (seit 1.6.25).
+      const imgQ = searching ? `&q=${encodeURIComponent(searchQ.trim())}` : "";
+      images = await api(`/api/libraries/${state.currentLibrary}/images?folder=${encodeURIComponent(state.currentFolder || "")}${imgQ}`);
     } catch (e) { images = []; }
     if (stale()) return;
   }
@@ -1627,7 +1629,8 @@ async function loadItemsBody() {
       libraryId: state.currentLibrary,
       folder: state.currentFolder || "",
     });
-    renderBreadcrumb({ searchCount: shown + folders.length, fuzzyExtraCount });
+    renderBreadcrumb({ searchCount: shown + folders.length + images.length, fuzzyExtraCount });
+    images.forEach((im, i) => frag.appendChild(renderImageCard(im, i, images)));
   } else {
     for (const it of merged) frag.appendChild(renderCard(it));
     images.forEach((im, i) => frag.appendChild(renderImageCard(im, i, images)));

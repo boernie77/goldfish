@@ -44,6 +44,7 @@ func (s *Server) setLibraryImagesEnabled(w http.ResponseWriter, r *http.Request)
 
 // listLibraryImages: GET /api/libraries/{id}/images?folder=<angezeigter Pfad>
 // Liefert die Bilder, die direkt in diesem Ordner liegen ("" = Bibliotheks-Root).
+// Mit &q=<Text>: Titel-/Pfad-Suche im Ordner samt Unterordnern (max. 500).
 func (s *Server) listLibraryImages(w http.ResponseWriter, r *http.Request) {
 	id, err := pathInt(r, "id")
 	if err != nil {
@@ -64,7 +65,13 @@ func (s *Server) listLibraryImages(w http.ResponseWriter, r *http.Request) {
 	}
 	aliases, _ := s.Store.ListFolderAliases(id)
 	folder := store.ResolveAlias(aliases, strings.Trim(r.URL.Query().Get("folder"), "/"))
-	imgs, err := s.Store.ListImagesInFolder(id, folder)
+	var imgs []model.Image
+	if q := strings.TrimSpace(r.URL.Query().Get("q")); q != "" {
+		// Suche: Ordner samt Unterordnern, nicht nur die direkte Ebene.
+		imgs, err = s.Store.SearchImages(id, folder, q, 500)
+	} else {
+		imgs, err = s.Store.ListImagesInFolder(id, folder)
+	}
 	if err != nil {
 		writeError(w, 500, err.Error())
 		return

@@ -1524,3 +1524,8 @@ Musik-UI unverändert bewusst schlank).
   „Hinzugefügt" Ordner+Bilder. Gleiche Regeln wie der Browser (nie flatten; Ordner ohne Drilldown = Videos flach +
   nur Bild-Unterordner). Eine reine Bilder-Bibliothek = Bibliothek mit „🖼 Bilder" ohne Videos.
   Verschieben/Löschen von Bildern bleibt browser-only. Bilder erscheinen nicht in der Suche.
+- **Seit 1.6.25: Suche und Sortier-Merken in Bilder-Bibliotheken.** `GET /api/libraries/{id}/images?folder=&q=` sucht Bilder per
+  Titel/Pfad im Ordner samt Unterordnern (max. 500, `Store.SearchImages`); die Browser-Suche hängt die Treffer als Bild-Kacheln
+  an. Die Sortierung wird pro Bibliothek+Ordner in localStorage (`sort:lib:<id>:<ordner>`) gemerkt; Flat-Sorts (Hinzugefügt …)
+  wurden auf Ordner-Ebenen bisher nicht gespeichert und beim Zurückgehen verworfen — für Bilder-Bibliotheken jetzt gespeichert
+  (`flatSortHidesFolderTiles()` in app.js).

@@ -1041,12 +1041,20 @@ function currentContextShowsFolderTiles() {
   return state.currentFolder === null || !!state.currentFolderDrilldown;
 }
 
+// Bilder-Bibliotheken flatten nie (seit 1.6.20): Flat-Sorts sortieren dort die
+// sichtbare Ebene und müssen auch auf Ordner-Ebenen gemerkt werden.
+function flatSortHidesFolderTiles() {
+  const lib = state.libraries && state.libraries.find(l => l.id == state.currentLibrary);
+  if (lib && lib.imagesEnabled && lib.kind !== "music") return false;
+  return currentContextShowsFolderTiles();
+}
+
 function persistSortForContext() {
   const key = sortStorageKey();
   if (!key) return;
   const s = $("#sortSelect").value;
   if (PSEUDO_FILTER_MODES.has(s)) return;
-  if (FLAT_LIBRARY_SORTS.has(s) && currentContextShowsFolderTiles()) return;
+  if (FLAT_LIBRARY_SORTS.has(s) && flatSortHidesFolderTiles()) return;
   const d = state.sortDir;
   try {
     if (!s && !d) localStorage.removeItem(key);
@@ -1067,7 +1075,7 @@ function restoreSortForContext() {
     // nachträglich aktiviert) und jetzt Unterordner-Kacheln zeigt: einen
     // gespeicherten Flat-Sort NICHT übernehmen, sonst blieben die Kacheln
     // dauerhaft versteckt. Wie "kein Sort gespeichert" behandeln.
-    if (parsed && parsed.sort && FLAT_LIBRARY_SORTS.has(parsed.sort) && currentContextShowsFolderTiles()) {
+    if (parsed && parsed.sort && FLAT_LIBRARY_SORTS.has(parsed.sort) && flatSortHidesFolderTiles()) {
       parsed = null;
     }
     if (!raw || !parsed || !parsed.sort) {
