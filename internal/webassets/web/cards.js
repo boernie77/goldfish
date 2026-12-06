@@ -664,6 +664,8 @@ function renderFolderCard(f) {
     imgUrl = `/api/thumb/${f.thumbItemId}`;
   } else if (f.thumbImageId) {
     imgUrl = `/api/images/${f.thumbImageId}/thumb`;
+    // Vorschau ist ein Bild (Ordner ohne Video-Vorschau): Hochformat-Kachel.
+    el.classList.add("card--portrait");
   }
   // Zähltext: Videos und/oder Bilder (Bilder nur in Bibliotheken mit "🖼 Bilder").
   const countParts = [];

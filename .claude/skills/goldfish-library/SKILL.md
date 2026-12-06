@@ -1540,4 +1540,7 @@ Musik-UI unverändert bewusst schlank).
   mehrere Sekunden. Jetzt Teilbaum per Indexbereich (`rel_path >= folder/ AND < folder0`, `folderRange`) und
   `instr(substr(...),'/')` direkt in SQLite, Unterordner-Zählung per `GROUP BY`. Nie wieder „alle Zeilen laden, in Go
   aussortieren". Vorschau-Erzeugung (~40 ms/Bild lokal, 2 parallel) ist nicht der Engpass.
+- **Seit 1.6.29: Hochformat-Kacheln für Bilder.** Bild-Kacheln (`renderImageCard`) und Ordner, deren Vorschau ein Bild ist
+  (kein `thumbItemId`/Poster), tragen die Klasse `card--portrait` (`.thumb { aspect-ratio: var(--image-tile-ratio, 3 / 4) }`).
+  Seitenverhältnis zentral über die CSS-Variable änderbar; Ordner mit Video-Vorschau bleiben 16:9.
 

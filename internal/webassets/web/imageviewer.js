@@ -4,7 +4,7 @@
 
 function renderImageCard(im, idx, list) {
   const el = document.createElement("article");
-  el.className = "card image-card";
+  el.className = "card image-card card--portrait";
   el.tabIndex = 0;
   el.setAttribute("role", "button");
   el.dataset.imageId = im.id;

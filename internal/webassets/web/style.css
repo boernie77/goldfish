@@ -4621,6 +4621,10 @@ button.danger:hover { background: #991b1b; }
 
 /* ===== Bilder (Bibliotheken mit "🖼 Bilder") ===== */
 .card.image-card .thumb-img { object-fit: cover; width: 100%; height: 100%; }
+/* Hochformat-Kacheln für Bilder und Bild-Ordner (seit 1.6.29); Seitenverhältnis
+   zentral über --image-tile-ratio änderbar (3 / 4 = klassisches Foto-Hochformat,
+   2 / 3 wäre Poster-Format). */
+.card.card--portrait .thumb { aspect-ratio: var(--image-tile-ratio, 3 / 4); }
 .image-viewer {
   position: fixed; inset: 0; z-index: 2000; background: rgba(0, 0, 0, .94);
   display: flex; align-items: center; justify-content: center;
