@@ -315,7 +315,7 @@ function currentInterlacedMode() {
 // ignoriert SQLite sie und fällt auf Default-Order zurück.
 function currentSortMode() {
   const v = $("#sortSelect").value || "title";
-  if (v === "favorites" || v === "unmatched" || v === "unconfirmed" || v === "duplicates" || v === "multiversion" || v === "suspicious" || v === "interlaced" || v === "simnames" || v === "shuffle") return "title";
+  if (v === "favorites" || v === "unmatched" || v === "unconfirmed" || v === "duplicates" || v === "multiversion" || v === "suspicious" || v === "interlaced" || v === "simnames" || v === "shuffle" || v === "type") return "title";
   return v;
 }
 // Fisher-Yates Shuffle für client-seitige Zufalls-Sortierung — Server liefert
@@ -1120,7 +1120,7 @@ function restoreSortForContext() {
 function effectiveSortDir() {
   if (state.sortDir === "asc" || state.sortDir === "desc") return state.sortDir;
   const s = $("#sortSelect").value;
-  return s === "title" || s === "episode" || s === "filename" ? "asc" : "desc";
+  return s === "title" || s === "episode" || s === "filename" || s === "type" ? "asc" : "desc";
 }
 
 function updateSortDirIcon() {

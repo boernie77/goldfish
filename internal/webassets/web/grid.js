@@ -218,7 +218,9 @@ async function loadItemsBody() {
       const kindsAttr = opt.dataset.kinds;
       const kindAllowed = !kindsAttr || !kind || kindsAttr.split(",").includes(kind);
       const adminAllowed = !opt.dataset.adminOnly || isAdmin;
-      const allowed = kindAllowed && adminAllowed;
+      // „Typ (Videos/Bilder)": nur in Bibliotheken mit „🖼 Bilder".
+      const imagesAllowed = !opt.dataset.imagesOnly || !!(lib0 && lib0.imagesEnabled && kind !== "music");
+      const allowed = kindAllowed && adminAllowed && imagesAllowed;
       opt.hidden = !allowed;
       if (allowed && opt.value === sortSelect.value) selectedStillVisible = true;
     }
@@ -1632,8 +1634,11 @@ async function loadItemsBody() {
     renderBreadcrumb({ searchCount: shown + folders.length + images.length, fuzzyExtraCount });
     images.forEach((im, i) => frag.appendChild(renderImageCard(im, i, images)));
   } else {
-    for (const it of merged) frag.appendChild(renderCard(it));
-    images.forEach((im, i) => frag.appendChild(renderImageCard(im, i, images)));
+    const vids = () => { for (const it of merged) frag.appendChild(renderCard(it)); };
+    const imgs = () => images.forEach((im, i) => frag.appendChild(renderImageCard(im, i, images)));
+    // Sortierung „Typ": ⬆ Videos vor Bildern (Standard), ⬇ Bilder vor Videos.
+    if (imagesLib && $("#sortSelect").value === "type" && effectiveSortDir() === "desc") { imgs(); vids(); }
+    else { vids(); imgs(); }
   }
   grid.innerHTML = "";
   grid.appendChild(frag);

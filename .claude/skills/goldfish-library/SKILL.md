@@ -1529,3 +1529,6 @@ Musik-UI unverändert bewusst schlank).
   an. Die Sortierung wird pro Bibliothek+Ordner in localStorage (`sort:lib:<id>:<ordner>`) gemerkt; Flat-Sorts (Hinzugefügt …)
   wurden auf Ordner-Ebenen bisher nicht gespeichert und beim Zurückgehen verworfen — für Bilder-Bibliotheken jetzt gespeichert
   (`flatSortHidesFolderTiles()` in app.js).
+- **Seit 1.6.26: Sortierung „Typ (Videos/Bilder)"** (nur in Bibliotheken mit „🖼 Bilder", `data-images-only` am `<option>`).
+  Rein clientseitig: Server bekommt `sort=title` (`currentSortMode`), `renderDefaultLibraryGrid` ordnet nur die Block-Reihenfolge
+  der Ebene — ⬆ (Standard) Ordner → Videos → Bilder, ⬇ Ordner → Bilder → Videos.
