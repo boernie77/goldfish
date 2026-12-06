@@ -315,7 +315,7 @@ function currentInterlacedMode() {
 // ignoriert SQLite sie und fällt auf Default-Order zurück.
 function currentSortMode() {
   const v = $("#sortSelect").value || "title";
-  if (v === "favorites" || v === "unmatched" || v === "unconfirmed" || v === "duplicates" || v === "multiversion" || v === "suspicious" || v === "interlaced" || v === "simnames" || v === "shuffle" || v === "type") return "title";
+  if (v === "favorites" || v === "unmatched" || v === "unconfirmed" || v === "duplicates" || v === "multiversion" || v === "suspicious" || v === "interlaced" || v === "simnames" || v === "shuffle") return "title";
   return v;
 }
 // Fisher-Yates Shuffle für client-seitige Zufalls-Sortierung — Server liefert
@@ -332,7 +332,7 @@ function shuffleInPlace(arr) {
 
 // Setzt alle Suche/Filter-Kontrollen zurück (beim Library-Wechsel).
 function resetFilters() {
-  const inputs = ["#searchInput", "#watchedFilter", "#ratingFilter", "#sortSelect"];
+  const inputs = ["#searchInput", "#watchedFilter", "#ratingFilter", "#typeFilter", "#sortSelect"];
   for (const sel of inputs) {
     const el = $(sel);
     if (!el) continue;
@@ -979,13 +979,14 @@ function persistFiltersForContext() {
   if (!key) return;
   const watched = $("#watchedFilter") ? $("#watchedFilter").value : "";
   const rating = $("#ratingFilter") ? $("#ratingFilter").value : "";
+  const typeF = $("#typeFilter") ? $("#typeFilter").value : "";
   const genres = Array.from(state.genreFilter || []);
   const resBuckets = Array.from(state.resBuckets || []);
   try {
-    if (!watched && !rating && !genres.length && !resBuckets.length) {
+    if (!watched && !rating && !typeF && !genres.length && !resBuckets.length) {
       localStorage.removeItem(key);
     } else {
-      localStorage.setItem(key, JSON.stringify({ watched, rating, genres, resBuckets }));
+      localStorage.setItem(key, JSON.stringify({ watched, rating, typeF, genres, resBuckets }));
     }
   } catch {}
 }
@@ -1000,6 +1001,7 @@ function restoreFiltersForContext() {
     if (!parsed) return;
     if (parsed.watched && $("#watchedFilter")) $("#watchedFilter").value = parsed.watched;
     if (parsed.rating && $("#ratingFilter")) $("#ratingFilter").value = parsed.rating;
+    if (parsed.typeF && $("#typeFilter")) $("#typeFilter").value = parsed.typeF;
     if (Array.isArray(parsed.genres) && parsed.genres.length) {
       state.genreFilter = new Set(parsed.genres);
       if (typeof updateGenreDropdownLabel === "function") updateGenreDropdownLabel();
@@ -1120,7 +1122,7 @@ function restoreSortForContext() {
 function effectiveSortDir() {
   if (state.sortDir === "asc" || state.sortDir === "desc") return state.sortDir;
   const s = $("#sortSelect").value;
-  return s === "title" || s === "episode" || s === "filename" || s === "type" ? "asc" : "desc";
+  return s === "title" || s === "episode" || s === "filename" ? "asc" : "desc";
 }
 
 function updateSortDirIcon() {
@@ -1711,6 +1713,7 @@ function wire() {
   });
   updateSortDirIcon();
   $("#watchedFilter").addEventListener("change", () => { persistFiltersForContext(); loadItems(); });
+  $("#typeFilter").addEventListener("change", () => { persistFiltersForContext(); loadItems(); });
   { const rf = $("#ratingFilter"); if (rf) rf.addEventListener("change", () => { persistFiltersForContext(); loadItems(); }); }
   setupResolutionDropdown();
   setupGenreDropdown();

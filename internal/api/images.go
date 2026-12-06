@@ -44,7 +44,6 @@ func (s *Server) setLibraryImagesEnabled(w http.ResponseWriter, r *http.Request)
 
 // listLibraryImages: GET /api/libraries/{id}/images?folder=<angezeigter Pfad>
 // Liefert die Bilder, die direkt in diesem Ordner liegen ("" = Bibliotheks-Root).
-// Mit &q=<Text>: Titel-/Pfad-Suche im Ordner samt Unterordnern (max. 500).
 func (s *Server) listLibraryImages(w http.ResponseWriter, r *http.Request) {
 	id, err := pathInt(r, "id")
 	if err != nil {
@@ -65,18 +64,34 @@ func (s *Server) listLibraryImages(w http.ResponseWriter, r *http.Request) {
 	}
 	aliases, _ := s.Store.ListFolderAliases(id)
 	folder := store.ResolveAlias(aliases, strings.Trim(r.URL.Query().Get("folder"), "/"))
-	var imgs []model.Image
-	if q := strings.TrimSpace(r.URL.Query().Get("q")); q != "" {
-		// Suche: Ordner samt Unterordnern, nicht nur die direkte Ebene.
-		imgs, err = s.Store.SearchImages(id, folder, q, 500)
-	} else {
-		imgs, err = s.Store.ListImagesInFolder(id, folder)
-	}
+	imgs, err := s.Store.ListImagesInFolder(id, folder)
 	if err != nil {
 		writeError(w, 500, err.Error())
 		return
 	}
 	writeJSON(w, 200, imgs)
+}
+
+// searchLibraryFolders: GET /api/libraries/{id}/folder-search?folder=&q=
+// Ordner, deren Name q enthält (im Ordner samt Unterordnern), für die Suche in
+// Bibliotheken mit Bildern.
+func (s *Server) searchLibraryFolders(w http.ResponseWriter, r *http.Request) {
+	id, err := pathInt(r, "id")
+	if err != nil {
+		writeError(w, 400, "ungültige id")
+		return
+	}
+	if !s.requireLibAccess(w, r, id) {
+		return
+	}
+	aliases, _ := s.Store.ListFolderAliases(id)
+	folder := store.ResolveAlias(aliases, strings.Trim(r.URL.Query().Get("folder"), "/"))
+	out, err := s.Store.SearchFolders(id, folder, r.URL.Query().Get("q"), 200)
+	if err != nil {
+		writeError(w, 500, err.Error())
+		return
+	}
+	writeJSON(w, 200, out)
 }
 
 // imageForRequest lädt das Bild und prüft Zugriff + Schalter.

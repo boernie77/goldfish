@@ -218,9 +218,7 @@ async function loadItemsBody() {
       const kindsAttr = opt.dataset.kinds;
       const kindAllowed = !kindsAttr || !kind || kindsAttr.split(",").includes(kind);
       const adminAllowed = !opt.dataset.adminOnly || isAdmin;
-      // „Typ (Videos/Bilder)": nur in Bibliotheken mit „🖼 Bilder".
-      const imagesAllowed = !opt.dataset.imagesOnly || !!(lib0 && lib0.imagesEnabled && kind !== "music");
-      const allowed = kindAllowed && adminAllowed && imagesAllowed;
+      const allowed = kindAllowed && adminAllowed;
       opt.hidden = !allowed;
       if (allowed && opt.value === sortSelect.value) selectedStillVisible = true;
     }
@@ -235,6 +233,10 @@ async function loadItemsBody() {
     // (kein Genre-Konzept) und ohne aktive Library (Home/Sammlungen/
     // Playlists) ausgeblendet.
     $("#genreFilterLabel").classList.toggle("hidden", !kind || kind === "private");
+    // Typ-Filter (Alles/Nur Bilder/Nur Videos) nur in Bibliotheken mit „🖼 Bilder".
+    const showTypeFilter = !!(lib0 && lib0.imagesEnabled && !isMusicKind);
+    $("#typeFilterLabel").classList.toggle("hidden", !showTypeFilter);
+    if (!showTypeFilter) $("#typeFilter").value = "";
     applyTileSize(kind, false);
     // Suchfeld-Beschriftung an die Bibliothek anpassen (User-Wunsch
     // 2026-09-04): "Titel oder Schauspieler" passt für Musik nicht (kein
@@ -1540,13 +1542,25 @@ async function loadItemsBody() {
   // Bilder (nur Bibliotheken mit "🖼 Bilder"): die Bilder, die direkt im
   // aktuellen Ordner liegen. Nicht bei Suche (die zeigt Videos).
   let images = [];
-  if (lib && lib.imagesEnabled) {
+  if (lib && lib.imagesEnabled && !searching) {
     try {
-      // Suche: Bilder per Titel/Pfad im Ordner samt Unterordnern (seit 1.6.25).
-      const imgQ = searching ? `&q=${encodeURIComponent(searchQ.trim())}` : "";
-      images = await api(`/api/libraries/${state.currentLibrary}/images?folder=${encodeURIComponent(state.currentFolder || "")}${imgQ}`);
+      images = await api(`/api/libraries/${state.currentLibrary}/images?folder=${encodeURIComponent(state.currentFolder || "")}`);
     } catch (e) { images = []; }
     if (stale()) return;
+  }
+  // Suche in Bilder-Bibliotheken: zusätzlich Ordner, deren NAME passt (im
+  // aktuellen Ordner samt Unterordnern) — einzelne Bilder werden nicht gesucht.
+  if (imagesLib && searching) {
+    try {
+      folders = await api(`/api/libraries/${state.currentLibrary}/folder-search?folder=${encodeURIComponent(state.currentFolder || "")}&q=${encodeURIComponent($("#searchInput").value.trim())}`) || [];
+    } catch (e) { folders = []; }
+    if (stale()) return;
+  }
+  // Typ-Filter (nur Bilder-Bibliotheken): nur Bilder oder nur Videos anzeigen.
+  if (imagesLib) {
+    const typeF = $("#typeFilter") ? $("#typeFilter").value : "";
+    if (typeF === "images") { items = []; folders = (folders || []).filter(f => f.imageCount > 0); }
+    else if (typeF === "videos") { images = []; folders = (folders || []).filter(f => f.itemCount > 0); }
   }
 
   // Ab 3 Zeichen NICHT hier abbrechen: auch ohne Titeltreffer müssen die
@@ -1631,14 +1645,10 @@ async function loadItemsBody() {
       libraryId: state.currentLibrary,
       folder: state.currentFolder || "",
     });
-    renderBreadcrumb({ searchCount: shown + folders.length + images.length, fuzzyExtraCount });
-    images.forEach((im, i) => frag.appendChild(renderImageCard(im, i, images)));
+    renderBreadcrumb({ searchCount: shown + folders.length, fuzzyExtraCount });
   } else {
-    const vids = () => { for (const it of merged) frag.appendChild(renderCard(it)); };
-    const imgs = () => images.forEach((im, i) => frag.appendChild(renderImageCard(im, i, images)));
-    // Sortierung „Typ": ⬆ Videos vor Bildern (Standard), ⬇ Bilder vor Videos.
-    if (imagesLib && $("#sortSelect").value === "type" && effectiveSortDir() === "desc") { imgs(); vids(); }
-    else { vids(); imgs(); }
+    for (const it of merged) frag.appendChild(renderCard(it));
+    images.forEach((im, i) => frag.appendChild(renderImageCard(im, i, images)));
   }
   grid.innerHTML = "";
   grid.appendChild(frag);

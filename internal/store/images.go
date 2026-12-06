@@ -208,36 +208,6 @@ func (s *Store) ImagesUnderFolder(libraryID int64, folder string) ([]model.Image
 	return out, rows.Err()
 }
 
-// SearchImages sucht Bilder per Titel/Pfad (Teilstring, ohne Groß-/Kleinschreibung)
-// im Ordner und allen Unterordnern ("" = ganze Bibliothek). Maximal limit Treffer.
-func (s *Store) SearchImages(libraryID int64, folder, q string, limit int) ([]model.Image, error) {
-	where := `library_id = ? AND (title LIKE ? ESCAPE '\' OR rel_path LIKE ? ESCAPE '\')`
-	pat := "%" + escapeLike(q) + "%"
-	args := []any{libraryID, pat, pat}
-	if folder != "" {
-		where += ` AND rel_path LIKE ? ESCAPE '\'`
-		args = append(args, escapeLike(folder)+"/%")
-	}
-	args = append(args, limit)
-	rows, err := s.db.Query(`SELECT id, library_id, rel_path, title, width, height, size_bytes, mod_time, added_at
-		FROM images WHERE `+where+` ORDER BY rel_path COLLATE NATSORT LIMIT ?`, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-	out := []model.Image{}
-	for rows.Next() {
-		var im model.Image
-		var mt, added sql.NullTime
-		if err := rows.Scan(&im.ID, &im.LibraryID, &im.RelPath, &im.Title, &im.Width, &im.Height, &im.SizeBytes, &mt, &added); err != nil {
-			return nil, err
-		}
-		im.ModTime, im.AddedAt = mt.Time, added.Time
-		out = append(out, im)
-	}
-	return out, rows.Err()
-}
-
 // MoveImage schreibt Pfad/Bibliothek eines Bildes nach einem Verschieben auf der Platte um.
 func (s *Store) MoveImage(id, libraryID int64, newPath, newRel string) error {
 	_, err := s.db.Exec(`UPDATE images SET library_id = ?, path = ?, rel_path = ? WHERE id = ?`, libraryID, newPath, newRel, id)

@@ -1524,11 +1524,14 @@ Musik-UI unverändert bewusst schlank).
   „Hinzugefügt" Ordner+Bilder. Gleiche Regeln wie der Browser (nie flatten; Ordner ohne Drilldown = Videos flach +
   nur Bild-Unterordner). Eine reine Bilder-Bibliothek = Bibliothek mit „🖼 Bilder" ohne Videos.
   Verschieben/Löschen von Bildern bleibt browser-only. Bilder erscheinen nicht in der Suche.
-- **Seit 1.6.25: Suche und Sortier-Merken in Bilder-Bibliotheken.** `GET /api/libraries/{id}/images?folder=&q=` sucht Bilder per
-  Titel/Pfad im Ordner samt Unterordnern (max. 500, `Store.SearchImages`); die Browser-Suche hängt die Treffer als Bild-Kacheln
-  an. Die Sortierung wird pro Bibliothek+Ordner in localStorage (`sort:lib:<id>:<ordner>`) gemerkt; Flat-Sorts (Hinzugefügt …)
-  wurden auf Ordner-Ebenen bisher nicht gespeichert und beim Zurückgehen verworfen — für Bilder-Bibliotheken jetzt gespeichert
-  (`flatSortHidesFolderTiles()` in app.js).
-- **Seit 1.6.26: Sortierung „Typ (Videos/Bilder)"** (nur in Bibliotheken mit „🖼 Bilder", `data-images-only` am `<option>`).
-  Rein clientseitig: Server bekommt `sort=title` (`currentSortMode`), `renderDefaultLibraryGrid` ordnet nur die Block-Reihenfolge
-  der Ebene — ⬆ (Standard) Ordner → Videos → Bilder, ⬇ Ordner → Bilder → Videos.
+- **Seit 1.6.25: Sortier-Merken in Bilder-Bibliotheken.** Die Sortierung wird pro Bibliothek+Ordner in localStorage
+  (`sort:lib:<id>:<ordner>`) gemerkt; Flat-Sorts (Hinzugefügt …) wurden auf Ordner-Ebenen bisher nicht gespeichert und beim
+  Zurückgehen verworfen — für Bilder-Bibliotheken jetzt gespeichert (`flatSortHidesFolderTiles()` in app.js).
+- **Seit 1.6.27: Suche in Bilder-Bibliotheken sucht ORDNER-Namen, keine einzelnen Bilder** (User-Wunsch). Zusätzlich zu den
+  Video-Treffern liefert `GET /api/libraries/{id}/folder-search?folder=&q=` (`Store.SearchFolders`, max. 200) Ordner, deren
+  letztes Pfadsegment q enthält (im aktuellen Ordner samt Unterordnern, Name = voller Pfad, Item-/ImageCount; reine
+  Bild-Ordner `drilldown:true`). Die Bildsuche per `images?q=` aus 1.6.25 wurde wieder entfernt.
+- **Seit 1.6.27: Filter „Anzeigen" (`#typeFilter`: Bilder + Videos / Nur Bilder / Nur Videos)** — nur in Bibliotheken mit
+  „🖼 Bilder" sichtbar, gemerkt pro Bibliothek wie die anderen Filter (`filters:lib:<id>`, Feld `typeF`). Rein clientseitig in
+  `renderDefaultLibraryGrid`: „Nur Bilder" blendet Videos aus und lässt nur Ordner mit `imageCount>0`; „Nur Videos" blendet
+  Bilder aus und lässt nur Ordner mit `itemCount>0`. (Die kurzlebige Sortierung „Typ" aus 1.6.26 ist entfernt.)
