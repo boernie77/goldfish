@@ -4634,7 +4634,11 @@ button.danger:hover { background: #991b1b; }
   display: flex; align-items: center; justify-content: center;
 }
 .image-viewer.hidden { display: none; }
-.image-viewer .iv-img { max-width: 100vw; max-height: 100vh; object-fit: contain; user-select: none; }
+.image-viewer { touch-action: none; overflow: hidden; }
+.image-viewer .iv-img { max-width: 100vw; max-height: 100vh; object-fit: contain; user-select: none; -webkit-user-select: none;
+  -webkit-user-drag: none; touch-action: none; transform-origin: center center; will-change: transform; }
+.image-viewer.iv-zoomed .iv-img { cursor: grab; }
+.image-viewer.iv-zoomed .iv-prev, .image-viewer.iv-zoomed .iv-next { opacity: .35; }
 .image-viewer .iv-top {
   position: absolute; top: 0; left: 0; right: 0; z-index: 1; display: flex; align-items: center; gap: 10px;
   padding: 10px 14px; color: #fff; background: linear-gradient(rgba(0, 0, 0, .65), transparent);

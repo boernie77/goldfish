@@ -1554,4 +1554,7 @@ Musik-UI unverändert bewusst schlank).
 - **Seit 1.6.33: auch private Bibliotheken (YouTube etc.) hochformatig.** `renderCard`/`renderFolderCard` setzen `card--portrait`
   bei `kind === "private"` (Item-Kachel nach der Bibliothek des Items, daher auch in Favoriten/Suche/Playlists); die Startseite
   behält ihr eigenes 2:3 (`home-card--fit`, `card--portrait` wird dort entfernt). Filme/Serien bleiben 2:3-Poster, Musik quadratisch.
+- **Seit 1.6.34: Zoom im Browser-Betrachter** (`imageviewer.js`, Pointer-Events): Pinch (iPhone/iPad/Touch), Doppeltipp/Doppelklick
+  (2,5× auf die Tippstelle bzw. zurück), Ziehen verschiebt gezoomte Bilder, Mausrad/Trackpad-Pinch zoomt auf den Zeiger, Tasten
+  `+`/`-`/`0`, Buttons −/+/1:1 (Originalgröße). Wischen blättert nur bei s=1. Max. 8×. Fire TV braucht keinen Zoom (Fernbedienung, User-Entscheid).
 
