@@ -1548,4 +1548,7 @@ Musik-UI unverändert bewusst schlank).
   die sonst alle hintereinander. (2) `strSort` ist `sort.SliceStable` mit vorberechneten Kleinschreib-Schlüsseln statt
   quadratischem Insertion-Sort (5000 Ordner: 340 ms → <5 ms). Offen/Idee: Lese-Pool mit mehreren Verbindungen (WAL) +
   `_txlock=immediate` + `synchronous=NORMAL`/`cache_size`/`mmap_size`; `/api/items` hat kein Paging.
+- **Seit 1.6.32: In Bilder-Bibliotheken sind ALLE Kacheln hochformatig** (Ordner, Videos, Bilder): `loadItemsBody` setzt
+  `grid--portrait` am `#grid` (nur bei `imagesEnabled`, nicht Musik/Playlists), CSS `.grid.grid--portrait .card .thumb`
+  nutzt `--image-tile-ratio` (Default 3 / 4). Zurück auf gemischte Formate: Zeile mit `toggle("grid--portrait"` auf `false` setzen.
 

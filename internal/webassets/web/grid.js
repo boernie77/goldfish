@@ -111,6 +111,13 @@ async function loadItemsBody() {
   // Screenshot: riesiges Einzel-Poster statt Kachel-Grid). Die
   // Musik-Listen-Renderer setzen sie bei Bedarf selbst wieder.
   grid.classList.remove("track-list-grid");
+  // Bibliotheken mit „🖼 Bilder": ALLE Kacheln (Ordner, Videos, Bilder) einheitlich
+  // im Hochformat, damit gemischte Ebenen ein ruhiges Raster ergeben (seit 1.6.32).
+  {
+    const libP = state.libraries && state.libraries.find(l => l.id == state.currentLibrary);
+    grid.classList.toggle("grid--portrait", !!(libP && libP.imagesEnabled && libP.kind !== "music"
+      && !state.currentPlaylist && !state.playlistsView));
+  }
   // "☰ Spalten"-Button (User-Wunsch 2026-09-14): zentral verstecken, genau wie
   // oben bei "track-list-grid" — nur `renderMusicColumnHeader` (music.js)
   // zeigt ihn wieder, und zwar nur dann, wenn es diesen Durchlauf tatsächlich
