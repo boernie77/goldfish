@@ -3,6 +3,8 @@ package store
 import (
 	"database/sql"
 	"errors"
+	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -37,14 +39,35 @@ type Store struct {
 	forceAdminOnlyLibraries map[string]bool
 }
 
+// defaultDBConns: Größe des Verbindungspools (siehe Open).
+const defaultDBConns = 6
+
+func dbConnCount() int {
+	if v, err := strconv.Atoi(os.Getenv("GOLDFISH_DB_CONNS")); err == nil && v >= 1 && v <= 32 {
+		return v
+	}
+	return defaultDBConns
+}
+
 func Open(path string) (*Store, error) {
 	registerNaturalCollation()
 	registerUnaccentFunction()
-	db, err := sql.Open("sqlite", path+"?_pragma=journal_mode(WAL)&_pragma=busy_timeout(5000)&_pragma=foreign_keys(1)")
+	// Mehrere Verbindungen (WAL erlaubt parallele Leser neben EINEM Schreiber):
+	// vorher SetMaxOpenConns(1) — jede Anfrage wartete auf jede andere, eine
+	// langsame Abfrage oder ein Scan blockierte den ganzen Server (Vorfall
+	// 2026-09-20, 9 Minuten). Schreiber warten per busy_timeout (30 s) statt
+	// sofort zu scheitern; _txlock=immediate nimmt die Schreibsperre schon beim
+	// Begin() (sonst „database is locked" beim Lesen→Schreiben in einer
+	// Transaktion). synchronous=NORMAL ist im WAL-Modus korruptionssicher (bei
+	// Stromausfall kann nur die allerletzte Transaktion fehlen).
+	// Notbremse ohne Neubau: Umgebungsvariable GOLDFISH_DB_CONNS=1 = altes Verhalten.
+	db, err := sql.Open("sqlite", path+"?_pragma=journal_mode(WAL)&_pragma=busy_timeout(30000)&_pragma=foreign_keys(1)"+
+		"&_pragma=synchronous(NORMAL)&_pragma=temp_store(MEMORY)&_pragma=cache_size(-16384)&_txlock=immediate")
 	if err != nil {
 		return nil, err
 	}
-	db.SetMaxOpenConns(1)
+	db.SetMaxOpenConns(dbConnCount())
+	db.SetMaxIdleConns(dbConnCount())
 	s := &Store{db: db, path: path}
 	if err := s.migrate(); err != nil {
 		return nil, err

@@ -534,3 +534,17 @@ einzeln prüfen, nicht pauschal automatisierbar).
 - Resume/Continue-Watching mit echten Position-Timestamps
 - Live-TV / DVR
 
+## SQLite-Verbindungspool (seit 1.6.31)
+
+- `store.Open`: bis 1.6.30 `SetMaxOpenConns(1)` — alle Anfragen (auch Thumbs/Poster, jede nur lesend) liefen strikt hintereinander,
+  eine langsame Abfrage oder ein Scan blockierte alles (Vorfall 2026-09-20, 9 Min.). Jetzt **6 Verbindungen** (WAL: parallele Leser
+  + ein Schreiber), DSN: `busy_timeout(30000)` (Schreiber warten statt „database is locked"), `_txlock=immediate` (Schreibsperre
+  schon bei `Begin()`, sonst scheitern Lesen→Schreiben-Transaktionen), `synchronous(NORMAL)` (im WAL korruptionssicher, bei
+  Stromausfall kann die letzte Transaktion fehlen), `temp_store(MEMORY)`, `cache_size(-16384)` (16 MB je Verbindung). Bewusst
+  KEIN `mmap_size` (Restore tauscht die DB-Datei).
+- **Notbremse ohne Neubau:** Umgebungsvariable `GOLDFISH_DB_CONNS=1` im Portainer-Stack 37 = altes Verhalten (1–32 erlaubt).
+- Neue Store-Regel: keine Annahmen mehr, dass Statements „von selbst" serialisiert sind. Logisch zusammengehörige
+  Lesen→Schreiben-Folgen gehören in EINE Transaktion (`s.db.Begin()`). Test: `internal/store/concurrency_test.go`.
+- Die Performance-Tests (z. B. `TestUpdateMusicAlbumMetadataPerformance`) schlagen unter `go test -race` wegen des Overheads
+  fehl (4,9 s statt 0,14 s) — ohne `-race` laufen sie in beiden Modi gleich schnell.
+
