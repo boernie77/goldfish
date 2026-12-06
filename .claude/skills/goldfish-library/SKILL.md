@@ -1535,3 +1535,9 @@ Musik-UI unverändert bewusst schlank).
   „🖼 Bilder" sichtbar, gemerkt pro Bibliothek wie die anderen Filter (`filters:lib:<id>`, Feld `typeF`). Rein clientseitig in
   `renderDefaultLibraryGrid`: „Nur Bilder" blendet Videos aus und lässt nur Ordner mit `imageCount>0`; „Nur Videos" blendet
   Bilder aus und lässt nur Ordner mit `itemCount>0`. (Die kurzlebige Sortierung „Typ" aus 1.6.26 ist entfernt.)
+- **Seit 1.6.28: Performance der Bild-Abfragen.** `ListImagesInFolder` und `ImageSubfolders` luden vorher bei JEDEM Ordner-Klick
+  alle Bilder der Bibliothek (inkl. `ORDER BY title COLLATE NATSORT` über alles) und filterten in Go — bei großen Beständen
+  mehrere Sekunden. Jetzt Teilbaum per Indexbereich (`rel_path >= folder/ AND < folder0`, `folderRange`) und
+  `instr(substr(...),'/')` direkt in SQLite, Unterordner-Zählung per `GROUP BY`. Nie wieder „alle Zeilen laden, in Go
+  aussortieren". Vorschau-Erzeugung (~40 ms/Bild lokal, 2 parallel) ist nicht der Engpass.
+

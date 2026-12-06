@@ -31,3 +31,62 @@ func TestSearchFoldersMatchesFolderNamesNotFiles(t *testing.T) {
 		t.Fatalf("erwartet leer: %+v", got)
 	}
 }
+
+func TestImageListingQueries(t *testing.T) {
+	s := newTestStore(t)
+	lib, err := s.CreateLibrary("Privat", t.TempDir(), model.KindPrivate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{"root.jpg", "A/1.jpg", "A/2.jpg", "A/B/3.jpg", "A/B/C/4.jpg", "A0/5.jpg", "Ab/6.jpg", "Z/7.jpg"} {
+		if err := s.UpsertImage(&model.Image{LibraryID: lib, Path: "/x/" + rel, RelPath: rel, Title: rel}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	names := func(ims []model.Image) []string {
+		var o []string
+		for _, i := range ims {
+			o = append(o, i.RelPath)
+		}
+		return o
+	}
+	cases := map[string][]string{
+		"":    {"root.jpg"},
+		"A":   {"A/1.jpg", "A/2.jpg"},
+		"A/B": {"A/B/3.jpg"},
+		"Z":   {"Z/7.jpg"},
+		"A0":  {"A0/5.jpg"},
+	}
+	for folder, want := range cases {
+		got, err := s.ListImagesInFolder(lib, folder)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if g := names(got); len(g) != len(want) || (len(g) > 0 && g[0] != want[0]) {
+			t.Errorf("ListImagesInFolder(%q) = %v, want %v", folder, g, want)
+		}
+	}
+	type sf struct {
+		n string
+		c int
+	}
+	sub := map[string][]sf{
+		"":    {{"A", 4}, {"A0", 1}, {"Ab", 1}, {"Z", 1}},
+		"A":   {{"A/B", 2}},
+		"A/B": {{"A/B/C", 1}},
+	}
+	for parent, want := range sub {
+		got, err := s.ImageSubfolders(lib, parent)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(got) != len(want) {
+			t.Fatalf("ImageSubfolders(%q) = %+v, want %v", parent, got, want)
+		}
+		for i := range want {
+			if got[i].Name != want[i].n || got[i].ImageCount != want[i].c || got[i].ThumbImageID == 0 {
+				t.Errorf("ImageSubfolders(%q)[%d] = %+v, want %v", parent, i, got[i], want[i])
+			}
+		}
+	}
+}

@@ -5,6 +5,7 @@ package store
 
 import (
 	"database/sql"
+	"sort"
 	"strings"
 	"time"
 
@@ -68,11 +69,30 @@ func imageDir(rel string) string {
 	return ""
 }
 
+// folderRange liefert die Index-Grenzen für „alle rel_path unterhalb von folder":
+// rel_path >= folder+"/" AND rel_path < folder+"0" ('0' folgt in ASCII/UTF-8 direkt
+// auf '/'). So nutzt SQLite idx_images_lib_rel statt die ganze Bibliothek zu lesen.
+func folderRange(folder string) (lo, hi string) {
+	return folder + "/", folder + "0"
+}
+
 // ListImagesInFolder liefert die Bilder, die DIREKT in folder liegen ("" = Root),
-// natürlich sortiert nach Dateiname.
+// natürlich sortiert nach Dateiname. Filter und Teilbaum-Grenzen laufen in SQLite
+// (vorher: ALLE Bilder der Bibliothek laden, sortieren und in Go aussortieren —
+// bei großen Bildbeständen mehrere Sekunden pro Ordner-Klick).
 func (s *Store) ListImagesInFolder(libraryID int64, folder string) ([]model.Image, error) {
-	rows, err := s.db.Query(`SELECT id, library_id, rel_path, title, width, height, size_bytes, mod_time, added_at
-		FROM images WHERE library_id = ? ORDER BY title COLLATE NATSORT, id`, libraryID)
+	q := `SELECT id, library_id, rel_path, title, width, height, size_bytes, mod_time, added_at
+		FROM images WHERE library_id = ?`
+	args := []any{libraryID}
+	if folder == "" {
+		q += ` AND instr(rel_path, '/') = 0`
+	} else {
+		lo, hi := folderRange(folder)
+		q += ` AND rel_path >= ? AND rel_path < ? AND instr(substr(rel_path, ?), '/') = 0`
+		args = append(args, lo, hi, len(lo)+1)
+	}
+	q += ` ORDER BY title COLLATE NATSORT, id`
+	rows, err := s.db.Query(q, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -84,9 +104,6 @@ func (s *Store) ListImagesInFolder(libraryID int64, folder string) ([]model.Imag
 		if err := rows.Scan(&im.ID, &im.LibraryID, &im.RelPath, &im.Title, &im.Width, &im.Height, &im.SizeBytes, &mt, &added); err != nil {
 			return nil, err
 		}
-		if imageDir(im.RelPath) != folder {
-			continue
-		}
 		im.ModTime, im.AddedAt = mt.Time, added.Time
 		out = append(out, im)
 	}
@@ -95,54 +112,46 @@ func (s *Store) ListImagesInFolder(libraryID int64, folder string) ([]model.Imag
 
 // ImageSubfolders listet die direkten Unterordner von parent ("" = Root), in denen
 // (auch tiefer) Bilder liegen — für Ordner, die KEIN Video enthalten und deshalb
-// von der Item-Ordnerliste nicht erfasst werden.
+// von der Item-Ordnerliste nicht erfasst werden. Aggregation (Anzahl, jüngstes
+// added_at, Vorschaubild) läuft komplett in SQLite.
 func (s *Store) ImageSubfolders(libraryID int64, parent string) ([]ImageFolder, error) {
 	prefix := ""
+	q := `SELECT seg, COUNT(*), MIN(id), MAX(added_at) FROM (
+			SELECT substr(rest, 1, instr(rest, '/') - 1) AS seg, id, added_at FROM (
+				SELECT substr(rel_path, ?) AS rest, id, added_at FROM images
+				WHERE library_id = ?`
+	args := []any{1, libraryID}
 	if parent != "" {
 		prefix = parent + "/"
+		lo, hi := folderRange(parent)
+		q += ` AND rel_path >= ? AND rel_path < ?`
+		args[0] = len(prefix) + 1
+		args = append(args, lo, hi)
 	}
-	rows, err := s.db.Query(`SELECT id, rel_path, added_at FROM images WHERE library_id = ? ORDER BY title COLLATE NATSORT, id`, libraryID)
+	q += `) WHERE instr(rest, '/') > 1) GROUP BY seg`
+	rows, err := s.db.Query(q, args...)
 	if err != nil {
 		return nil, err
 	}
 	defer func() { _ = rows.Close() }()
-	byName := map[string]*ImageFolder{}
-	var order []string
+	var out []ImageFolder
 	for rows.Next() {
-		var id int64
-		var rel string
+		var seg string
+		var f ImageFolder
 		var added sql.NullString
-		if err := rows.Scan(&id, &rel, &added); err != nil {
+		if err := rows.Scan(&seg, &f.ImageCount, &f.ThumbImageID, &added); err != nil {
 			return nil, err
 		}
-		if !strings.HasPrefix(rel, prefix) {
-			continue
-		}
-		rest := rel[len(prefix):]
-		slash := strings.Index(rest, "/")
-		if slash <= 0 {
-			continue // liegt direkt in parent
-		}
-		name := prefix + rest[:slash]
-		f, ok := byName[name]
-		if !ok {
-			f = &ImageFolder{Name: name, ThumbImageID: id}
-			byName[name] = f
-			order = append(order, name)
-		}
-		f.ImageCount++
-		if added.Valid && added.String > f.AddedAt {
+		f.Name = prefix + seg
+		if added.Valid {
 			f.AddedAt = added.String
 		}
+		out = append(out, f)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
 	}
-	strSort(order)
-	out := make([]ImageFolder, 0, len(order))
-	for _, n := range order {
-		out = append(out, *byName[n])
-	}
+	sort.Slice(out, func(i, j int) bool { return out[i].Name < out[j].Name })
 	return out, nil
 }
 
