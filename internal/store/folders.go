@@ -8,8 +8,6 @@ import (
 	"database/sql"
 	"sort"
 	"strings"
-
-	"github.com/boernie77/goldfish/internal/model"
 )
 
 // ListTVFoldersForLibrary liefert ALLE Top-Level-Folder einer TV-Library, die
@@ -257,12 +255,8 @@ func (s *Store) topLevelFolders(libraryID int64, onlyUnmatched bool) ([]Folder, 
 	}
 	// Metadata für Folder nachladen
 	if len(metaIDs) > 0 {
-		byID := map[int64]*model.Metadata{}
-		for _, id := range metaIDs {
-			if m, _ := s.GetMetadata(id); m != nil {
-				byID[id] = m
-			}
-		}
+		// Eine Abfrage (je 500 IDs) statt einer pro Serien-Kachel.
+		byID, _ := s.GetMetadataBatch(metaIDs)
 		for i := range out {
 			if out[i].MetadataID > 0 {
 				out[i].Metadata = byID[out[i].MetadataID]

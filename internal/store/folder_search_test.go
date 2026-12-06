@@ -1,6 +1,7 @@
 package store
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/boernie77/goldfish/internal/model"
@@ -88,5 +89,53 @@ func TestImageListingQueries(t *testing.T) {
 				t.Errorf("ImageSubfolders(%q)[%d] = %+v, want %v", parent, i, got[i], want[i])
 			}
 		}
+	}
+}
+
+func TestStrSortCaseInsensitiveStable(t *testing.T) {
+	xs := []string{"b", "A", "a", "C", "B", "ä", "Z"}
+	strSort(xs)
+	want := []string{"A", "a", "b", "B", "C", "Z", "ä"}
+	for i := range want {
+		if xs[i] != want[i] {
+			t.Fatalf("strSort = %v, want %v", xs, want)
+		}
+	}
+	big := make([]string, 5000)
+	for i := range big {
+		big[i] = fmt.Sprintf("Ordner %05d", (i*7919)%5000)
+	}
+	strSort(big)
+	for i := 1; i < len(big); i++ {
+		if big[i-1] > big[i] {
+			t.Fatalf("nicht sortiert bei %d", i)
+		}
+	}
+}
+
+func TestGetMetadataBatch(t *testing.T) {
+	s := newTestStore(t)
+	var ids []int64
+	for i := 0; i < 1200; i++ { // mehr als ein 500er-Block
+		var id int64
+		if err := s.db.QueryRow(`INSERT INTO metadata(tmdb_type, tmdb_id, title) VALUES('tv', ?, ?) RETURNING id`, 1000+i, fmt.Sprintf("Show %d", i)).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+	got, err := s.GetMetadataBatch(append(ids, 999999))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1200 {
+		t.Fatalf("len = %d, want 1200", len(got))
+	}
+	for i, id := range ids {
+		if m := got[id]; m == nil || m.Title != fmt.Sprintf("Show %d", i) {
+			t.Fatalf("id %d: %+v", id, m)
+		}
+	}
+	if got[999999] != nil {
+		t.Fatal("unbekannte ID darf nicht auftauchen")
 	}
 }

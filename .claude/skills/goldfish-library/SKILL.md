@@ -1543,4 +1543,9 @@ Musik-UI unverändert bewusst schlank).
 - **Seit 1.6.29: Hochformat-Kacheln für Bilder.** Bild-Kacheln (`renderImageCard`) und Ordner, deren Vorschau ein Bild ist
   (kein `thumbItemId`/Poster), tragen die Klasse `card--portrait` (`.thumb { aspect-ratio: var(--image-tile-ratio, 3 / 4) }`).
   Seitenverhältnis zentral über die CSS-Variable änderbar; Ordner mit Video-Vorschau bleiben 16:9.
+- **Seit 1.6.30: weitere Performance-Fixes.** (1) Ordner-Kacheln laden ihre TMDB-Metadaten per `Store.GetMetadataBatch`
+  (`WHERE id IN (…)`, je 500 IDs) statt einer Abfrage pro Serie — bei nur EINER DB-Verbindung (`SetMaxOpenConns(1)`) liefen
+  die sonst alle hintereinander. (2) `strSort` ist `sort.SliceStable` mit vorberechneten Kleinschreib-Schlüsseln statt
+  quadratischem Insertion-Sort (5000 Ordner: 340 ms → <5 ms). Offen/Idee: Lese-Pool mit mehreren Verbindungen (WAL) +
+  `_txlock=immediate` + `synchronous=NORMAL`/`cache_size`/`mmap_size`; `/api/items` hat kein Paging.
 

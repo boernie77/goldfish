@@ -8,6 +8,7 @@ package store
 import (
 	"database/sql"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/boernie77/goldfish/internal/model"
@@ -173,7 +174,53 @@ func (s *Store) UpdateMetadataManual(id int64, title, originalTitle string, year
 	return err
 }
 
-func (s *Store) scanMetadataRow(row *sql.Row) (*model.Metadata, error) {
+// rowScanner: gemeinsame Schnittstelle von *sql.Row und *sql.Rows.
+type rowScanner interface{ Scan(dest ...any) error }
+
+// GetMetadataBatch lädt mehrere Metadata-Einträge in wenigen Abfragen
+// (je 500 IDs) statt einer pro ID. Fehlende IDs fehlen einfach in der Map.
+func (s *Store) GetMetadataBatch(ids []int64) (map[int64]*model.Metadata, error) {
+	out := make(map[int64]*model.Metadata, len(ids))
+	const chunk = 500
+	for start := 0; start < len(ids); start += chunk {
+		end := start + chunk
+		if end > len(ids) {
+			end = len(ids)
+		}
+		part := ids[start:end]
+		ph := strings.TrimSuffix(strings.Repeat("?,", len(part)), ",")
+		args := make([]any, len(part))
+		for i, id := range part {
+			args[i] = id
+		}
+		rows, err := s.db.Query(`SELECT id, tmdb_type, tmdb_id, COALESCE(parent_id,0), title, COALESCE(original_title,''),
+			COALESCE(year,0), release_date, COALESCE(overview,''), COALESCE(rating,0), COALESCE(genres,''),
+			COALESCE(runtime_min,0), COALESCE(poster_path,''), COALESCE(backdrop_path,''),
+			COALESCE(season,0), COALESCE(episode,0), COALESCE(imdb_id,''), COALESCE(age_rating,''), updated_at
+			FROM metadata WHERE id IN (`+ph+`)`, args...)
+		if err != nil {
+			return out, err
+		}
+		for rows.Next() {
+			m, err := s.scanMetadataRow(rows)
+			if err != nil {
+				_ = rows.Close()
+				return out, err
+			}
+			if m != nil {
+				out[m.ID] = m
+			}
+		}
+		if err := rows.Err(); err != nil {
+			_ = rows.Close()
+			return out, err
+		}
+		_ = rows.Close()
+	}
+	return out, nil
+}
+
+func (s *Store) scanMetadataRow(row rowScanner) (*model.Metadata, error) {
 	var m model.Metadata
 	var rd sql.NullTime
 	err := row.Scan(&m.ID, &m.TMDBType, &m.TMDBID, &m.ParentID, &m.Title, &m.OriginalTitle,

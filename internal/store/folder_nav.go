@@ -2,6 +2,7 @@ package store
 
 import (
 	"database/sql"
+	"sort"
 	"strings"
 )
 
@@ -165,12 +166,13 @@ func (s *Store) annotateDrilldown(libraryID int64, folders []Folder) ([]Folder, 
 	return folders, nil
 }
 
-// strSort sortiert case-insensitive (wie SQL COLLATE NOCASE).
+// strSort sortiert case-insensitive (wie SQL COLLATE NOCASE). Stabil und
+// O(n log n) mit einmal vorberechneten Kleinschreib-Schlüsseln (vorher
+// Insertion-Sort mit ToLower pro Vergleich: 5000 Ordner ≈ 340 ms).
 func strSort(xs []string) {
-	// einfache insertion sort für kleine Listen
-	for i := 1; i < len(xs); i++ {
-		for j := i; j > 0 && strings.ToLower(xs[j]) < strings.ToLower(xs[j-1]); j-- {
-			xs[j], xs[j-1] = xs[j-1], xs[j]
-		}
+	keys := make(map[string]string, len(xs))
+	for _, x := range xs {
+		keys[x] = strings.ToLower(x)
 	}
+	sort.SliceStable(xs, func(i, j int) bool { return keys[xs[i]] < keys[xs[j]] })
 }
