@@ -645,7 +645,17 @@ async function loadItemsBody() {
     const frag = document.createDocumentFragment();
     items.forEach((it, idx) => frag.appendChild(renderCard(it, { queueIdx: idx })));
     grid.innerHTML = "";
+    // Zufalls-Button direkt in der Playlist (zusätzlich zum 🎲 der Werkzeugleiste).
+    const plTb = document.createElement("div");
+    plTb.className = "subview-toolbar";
+    const plRnd = document.createElement("button");
+    plRnd.textContent = "🎲 Zufällig abspielen";
+    plRnd.title = "Zufälliges Video aus dieser Playlist";
+    plRnd.addEventListener("click", playRandom);
+    plTb.appendChild(plRnd);
+    grid.appendChild(plTb);
     grid.appendChild(frag);
+    updateAlphaSidebar();
     return;
   }
 
@@ -704,15 +714,21 @@ async function loadItemsBody() {
     items.forEach((it, idx) => frag.appendChild(renderCard(it, { queueIdx: idx })));
     grid.innerHTML = "";
     grid.appendChild(frag);
+    updateAlphaSidebar();
     return;
   }
 
   async function renderPlaylistsRootBranch() {
     let pls = [];
-    try { pls = await api("/api/playlists"); }
+    // Nur Video-Playlists: Musik-Playlists gibt es nur in der Musik-Bibliothek
+    // (seit 1.6.35; vorher zeigte die Übersicht alles).
+    try { pls = await api("/api/playlists?kind=video"); }
     catch (e) { if (!stale()) grid.innerHTML = `<div class="empty">Fehler: ${escapeHTML(e.message)}</div>`; return; }
     if (stale()) return;
     renderBreadcrumb({ playlistsRoot: true, searchCount: pls.length });
+    // Für die A–Z-Leiste: Playlist-Namen wie Ordnerkacheln behandeln.
+    state.lastRenderedItems = [];
+    state.lastRenderedFolders = pls;
     // Toolbar oberhalb des Grids mit "+ Neue Playlist"-Button
     grid.innerHTML = "";
     const toolbar = document.createElement("div");
@@ -726,18 +742,25 @@ async function loadItemsBody() {
     mgr.textContent = "Verwalten";
     mgr.addEventListener("click", openPlaylistsManager);
     toolbar.appendChild(mgr);
+    const rnd = document.createElement("button");
+    rnd.textContent = "🎲 Zufällig abspielen";
+    rnd.title = "Zufälliges Video aus irgendeiner Playlist";
+    rnd.addEventListener("click", playRandom);
+    toolbar.appendChild(rnd);
     grid.appendChild(toolbar);
     if (!pls.length) {
       const empty = document.createElement("div");
       empty.className = "empty";
       empty.textContent = 'Noch keine Playlists angelegt. Klicke oben auf "+ Neue Playlist".';
       grid.appendChild(empty);
+      updateAlphaSidebar();
       return;
     }
     const wrap = document.createElement("div");
     wrap.className = "subview-grid";
     for (const p of pls) wrap.appendChild(renderPlaylistCard(p));
     grid.appendChild(wrap);
+    updateAlphaSidebar();
     return;
   }
 

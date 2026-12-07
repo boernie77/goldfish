@@ -429,7 +429,9 @@ function updateAlphaSidebar() {
   // und damit auch keinen Storage-Key für den Per-Ordner-Toggle — bleibt wie
   // bisher unconditional sichtbar, kein Toggle-Button.
   const collectionsRoot = !!(state.collectionsView && !state.currentCollection);
-  const eligible = (!!state.currentLibrary || collectionsRoot) && totalCount > 0;
+  // Playlist-Übersicht und geöffnete Playlist bekommen die Leiste ebenfalls (seit 1.6.35).
+  const inPlaylists = !!(state.playlistsView || state.currentPlaylist);
+  const eligible = (!!state.currentLibrary || collectionsRoot || inPlaylists) && totalCount > 0;
   // User-Anfrage 2026-09-08: der frühere Toolbar-Button "🔤 A-Z" (setzte hier
   // .hidden/.active + Tooltip) ist ins Zahnrad-Menü umgezogen (siehe
   // views.js openDisplayPrefsDialog) — dessen Checkbox liest den aktuellen

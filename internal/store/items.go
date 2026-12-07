@@ -590,10 +590,13 @@ func (s *Store) itemsFromWhere(f ItemFilter) (string, []any) {
 		// Legacy-Playlists ohne Besitzer (`user_id IS NULL`), letztere nur
 		// fuer Admins. Sonst zoege die Zufallswiedergabe Titel aus fremden
 		// Playlists, die in der Uebersicht gar nicht auftauchen.
+		// Nur VIDEO-Playlists (seit 1.6.35): Musik-Playlists erscheinen in der
+		// Uebersicht nicht mehr und gehoeren auch nicht in deren Zufallspool.
 		q += ` AND EXISTS (
 			SELECT 1 FROM playlist_items pi
 			JOIN playlists pl ON pl.id = pi.playlist_id
 			WHERE pi.item_id = i.id
+			  AND pl.kind = 'video'
 			  AND (pl.user_id = ? OR (pl.user_id IS NULL AND ? = 1))
 		)`
 		isAdmin := 0

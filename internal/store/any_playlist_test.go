@@ -217,3 +217,45 @@ func TestAnyPlaylistNoDuplicatesAcrossPlaylists(t *testing.T) {
 		t.Fatalf("Item in 3 Playlists muss genau einmal erscheinen, bekam %d", len(items))
 	}
 }
+// Seit 1.6.35: Musik-Playlists zählen nicht zum „irgendeine Playlist"-Pool
+// (Playlist-Übersicht zeigt nur Video-Playlists, Zufall folgt derselben Regel).
+func TestAnyPlaylistIgnoresMusicPlaylists(t *testing.T) {
+	s := newTestStore(t)
+	uid, _ := s.CreateUser("Christian", "pw123456", false)
+	lib, err := s.CreateLibrary("Lib", t.TempDir(), model.KindPrivate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := s.SetUserLibraryAccess(uid, []int64{lib}); err != nil {
+		t.Fatal(err)
+	}
+	mk := func(name string) int64 {
+		it := &model.Item{LibraryID: lib, Path: "/tmp/x/" + name, RelPath: name, Title: name,
+			Container: "mkv", VideoCodec: "h264", AudioCodec: "aac", Width: 1920, Height: 1080,
+			DurationSec: 100, SizeBytes: 1000, BitrateKbps: 1000}
+		if err := s.UpsertItem(it); err != nil {
+			t.Fatal(err)
+		}
+		var id int64
+		if err := s.db.QueryRow(`SELECT id FROM items WHERE path = ?`, it.Path).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	videoItem, musicItem := mk("video.mp4"), mk("song.mp3")
+	vp, _ := s.CreatePlaylist(uid, "Videos", "video")
+	mp, _ := s.CreatePlaylist(uid, "Musik", "music")
+	if _, err := s.AddToPlaylist(vp, videoItem); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.AddToPlaylist(mp, musicItem); err != nil {
+		t.Fatal(err)
+	}
+	items, err := s.ListItems(ItemFilter{UserID: uid, AnyPlaylist: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(items) != 1 || items[0].ID != videoItem {
+		t.Fatalf("erwartet nur das Video aus der Video-Playlist, bekam %d Items", len(items))
+	}
+}

@@ -1143,3 +1143,12 @@ läuft in `boot()` und schreibt eine wartende Anfrage orange in die Menüzeile
 - **Aufräumen-Menü** (`MusicOfflineView`): laufende Downloads abbrechen, alle Offline-Musik löschen (schalten `musicLibrarySync.<id>` aus). Playlist-Menü: „Herunterladen (offline)" / „Offline-Dateien entfernen" (`musicPlaylistSync.<id>`).
 - **Nur-Favoriten-Filter** (`@AppStorage musicFavoritesOnly.<libId>`), **Zuletzt gehört**: Offline-Plays melden `touchPlayed` erst online; Sortierungen Zuletzt gehört/Wiedergaben/Hinzugefügt starten absteigend (`MusicSortDirectionDefaults` am Dateiende – eigener ViewModifier wegen Compiler-Timeout bei langer Modifierkette); in „Alle Titel" sortiert das Menü Titel (`trackSortOption`), sonst Alben.
 - **Apple-Musik-Import (iOS)** `AppleMusicImport.swift`: MPMediaQuery.playlists, Abgleich Titel+Künstler → Titel+Album → eindeutiger Titel, legt Goldfish-Playlists an; Einstieg per Toolbar-Symbol in `MusicPlaylistsView(library:)`; `NSAppleMusicUsageDescription` in `project.yml`.
+
+### Playlists-Übersicht (seit 1.6.35)
+- Die Übersicht lädt `GET /api/playlists?kind=video` — **Musik-Playlists erscheinen dort nicht mehr** (nur in der Musik-Bibliothek
+  bzw. den Musik-Playlist-Ansichten der Apps). `playlistId=any` (Zufall/Filter über alle Playlists) zählt ebenfalls nur
+  `pl.kind = 'video'` (Test `TestAnyPlaylistIgnoresMusicPlaylists`).
+- A–Z-Leiste auch in der Playlist-Übersicht (Playlist-Namen via `state.lastRenderedFolders`) und in einer geöffneten Playlist
+  (`updateAlphaSidebar`: `inPlaylists`); kein Per-Ordner-Toggle dort.
+- Button „🎲 Zufällig abspielen" in der Übersicht (zufällig aus allen Video-Playlists) und in jeder geöffneten Playlist (ruft `playRandom`).
+
