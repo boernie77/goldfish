@@ -547,4 +547,10 @@ einzeln prüfen, nicht pauschal automatisierbar).
   Lesen→Schreiben-Folgen gehören in EINE Transaktion (`s.db.Begin()`). Test: `internal/store/concurrency_test.go`.
 - Die Performance-Tests (z. B. `TestUpdateMusicAlbumMetadataPerformance`) schlagen unter `go test -race` wegen des Overheads
   fehl (4,9 s statt 0,14 s) — ohne `-race` laufen sie in beiden Modi gleich schnell.
+- **Vorfall 2026-12-07 (1.6.31 → 1.6.36): `panic: index out of range` in `unaccent`.** Der Verbindungspool ruft SQLite-Funktionen
+  aus mehreren Verbindungen GLEICHZEITIG auf. Der globale `transform.Chain`-Transformer in `unaccent.go` hat Zustand und ist nicht
+  goroutinensicher → Absturz (Browser: „Kein zufälliges Video gefunden: 500", leere Antwort, chi-`Recoverer`). Fix: `sync.Pool`
+  von Transformern + ASCII-Schnellpfad; Test `TestUnaccentConcurrent` (mit `-race`). **Regel:** Alles, was aus SQL-Callbacks
+  (`RegisterScalarFunction`/`RegisterCollation`) aufgerufen wird, muss goroutinensicher sein; nach Pool-Änderungen die Logs nach
+  `panic` durchsuchen. `naturalCompare` (NATSORT) ist zustandslos und unkritisch.
 
