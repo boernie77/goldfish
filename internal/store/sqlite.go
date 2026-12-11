@@ -113,6 +113,10 @@ type ItemFilter struct {
 	// wo keine einzelne Playlist geoeffnet ist. Wird ignoriert, wenn
 	// PlaylistID gesetzt ist (die engere Angabe gewinnt).
 	AnyPlaylist bool
+	// InPlaylist: "" (aus) | "yes" | "no" — Filter "liegt in einer Playlist des
+	// Nutzers" bzw. "liegt in keiner". Gleiche Sichtbarkeitsregel wie
+	// ListPlaylistsForUser (eigene, plus besitzerlose nur fuer Admins).
+	InPlaylist string
 	MusicAlbumID  int64 // 0 = aus; sonst nur Tracks dieses Albums (fuer Shuffle/Zufall innerhalb eines geoeffneten Albums)
 	// ExcludeAudiobooks: Hörbücher (.m4b) aus dem Zufalls-Pool ausschließen
 	// (User-Wunsch 2026-09-04: "Bei Zufall Play dürfen Hörbücher nicht

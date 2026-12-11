@@ -234,6 +234,8 @@ async function loadItemsBody() {
     $("#resolutionFilterLabel").classList.toggle("hidden", isMusicKind);
     $("#watchedFilterLabel").classList.toggle("hidden", isMusicKind);
     $("#ratingFilterLabel").classList.toggle("hidden", isMusicKind);
+    $("#playlistFilterLabel").classList.toggle("hidden", isMusicKind || !state.currentLibrary
+      || !!(state.currentPlaylist || state.playlistsView || state.homeView || state.collectionsView));
     // Genre-Filter ist bewusst NICHT bei Musik ausgeblendet (anders als
     // Auflösung/Gesehen/Bewertung oben) — der Filter gilt global für
     // Filme/Serien UND Musik (User-Wunsch 2026-09-06). Nur bei Privat-Libs
@@ -435,7 +437,7 @@ async function loadItemsBody() {
   // aber NUR das betrifft, nicht mehr den Info-Header.
   if (lib && lib.kind === "tv" && state.currentFolder
       && matchMode !== "unmatched" && matchMode !== "unconfirmed"
-      && state.resBuckets.size === 0 && state.genreFilter.size === 0) {
+      && state.resBuckets.size === 0 && state.genreFilter.size === 0 && !currentPlaylistFilter()) {
     let data;
     try {
       data = await api(`/api/libraries/${state.currentLibrary}/seasons?folder=${encodeURIComponent(state.currentFolder)}`);
@@ -695,6 +697,7 @@ async function loadItemsBody() {
     if (fav) params.set("favorite", fav);
     applyResolutionFilter(params);
     applyRatingFilter(params);
+    applyPlaylistFilter(params);
 
     let items = [];
     try { items = await api(`/api/items?${params}`); }
@@ -883,6 +886,7 @@ async function loadItemsBody() {
     applyResolutionFilter(p);
     applyGenreFilter(p);
     applyRatingFilter(p);
+    applyPlaylistFilter(p);
     $("#searchClear").classList.toggle("hidden", searchQ === "");
     let items = [], person = null;
     try {
@@ -1138,6 +1142,7 @@ async function loadItemsBody() {
     applyResolutionFilter(p);
     applyGenreFilter(p);
     applyRatingFilter(p);
+    applyPlaylistFilter(p);
     $("#searchClear").classList.toggle("hidden", searchQ === "");
     let items = [];
     try { items = await apiGetCached(`/api/items?${p}`); }
@@ -1249,6 +1254,7 @@ async function loadItemsBody() {
     applyResolutionFilter(p);
     applyGenreFilter(p);
     applyRatingFilter(p);
+    applyPlaylistFilter(p);
     $("#searchClear").classList.toggle("hidden", searchQ === "");
     let items = [];
     try { items = await apiGetCached(`/api/items?${p}`); }
@@ -1284,6 +1290,7 @@ async function loadItemsBody() {
     applyResolutionFilter(p);
     applyGenreFilter(p);
     applyRatingFilter(p);
+    applyPlaylistFilter(p);
     $("#searchClear").classList.toggle("hidden", searchQ === "");
     let items = [];
     try { items = await apiGetCached(`/api/items?${p}`); }
@@ -1296,7 +1303,7 @@ async function loadItemsBody() {
     let flatImgs = [];
     let flatImgFolders = [];
     const flatLib = state.libraries.find(l => l.id == state.currentLibrary);
-    if (flatLib && flatLib.imagesEnabled && !searchQ) {
+    if (flatLib && flatLib.imagesEnabled && !searchQ && !currentPlaylistFilter()) {
       const lid = state.currentLibrary;
       const parentQS = state.currentFolder ? `&parent=${encodeURIComponent(state.currentFolder)}` : "";
       try {
@@ -1324,7 +1331,7 @@ async function loadItemsBody() {
     grid.appendChild(frag);
     // Fehlende Folgen je Kommissar (Tatort-Katalog, seit 1.4.65) — die
     // Kommissar-Ansicht läuft standardmäßig über „Veröffentlicht" = hier.
-    applyCatalogGaps(grid, stale);
+    if (!currentPlaylistFilter()) applyCatalogGaps(grid, stale);
     return;
   }
 
@@ -1460,6 +1467,7 @@ async function loadItemsBody() {
   applyResolutionFilter(params);
   applyGenreFilter(params);
   applyRatingFilter(params);
+  applyPlaylistFilter(params);
   // Clear-X nur sichtbar bei nicht-leerem Suchfeld
   $("#searchClear").classList.toggle("hidden", searchQ === "");
 
@@ -1476,6 +1484,7 @@ async function loadItemsBody() {
   const filterActive = searching
     || !!$("#watchedFilter").value
     || !!currentRatingFilter()
+    || !!currentPlaylistFilter()
     || !!currentFavoriteMode()
     || !!currentMatchMode()
     || state.resBuckets.size > 0
@@ -1490,13 +1499,16 @@ async function loadItemsBody() {
   // Bild-Ordner ausblenden — dort zählt immer die Ordner-Struktur.
   const imagesLib = !!(lib && lib.imagesEnabled && lib.kind !== "music");
   const flatView = ((state.flatView || (lib && lib.kind === "movies")) && !imagesLib) || isShuffle;
-  if (searching || flatView) {
+  // Playlist-Filter: immer flach über den aktuellen Ordner samt Unterordnern —
+  // Ordner-Kacheln ließen sich nicht danach filtern.
+  const plFilter = !!currentPlaylistFilter();
+  if (searching || flatView || plFilter) {
     // Bei aktiver Suche IM Subfolder: Suche auf diesen Folder + Subfolder
     // beschränken (Server-Filter `folder=<path>` matcht rekursiv via LIKE).
     // Im Library-Root oder Flat-View suchen wir die ganze Library.
     // Bei Shuffle in einem Subfolder: ebenfalls auf diesen Folder begrenzen,
     // damit „Zufällig in /Sterne" nicht in die ganze Library spillt.
-    if ((searching || isShuffle) && state.currentFolder) {
+    if ((searching || isShuffle || plFilter) && state.currentFolder) {
       params.set("folder", state.currentFolder);
     }
     if (searching) {
@@ -1572,7 +1584,7 @@ async function loadItemsBody() {
   // Bilder (nur Bibliotheken mit "🖼 Bilder"): die Bilder, die direkt im
   // aktuellen Ordner liegen. Nicht bei Suche (die zeigt Videos).
   let images = [];
-  if (lib && lib.imagesEnabled && !searching) {
+  if (lib && lib.imagesEnabled && !searching && !plFilter) {
     try {
       images = await api(`/api/libraries/${state.currentLibrary}/images?folder=${encodeURIComponent(state.currentFolder || "")}`);
     } catch (e) { images = []; }
@@ -1694,7 +1706,7 @@ async function loadItemsBody() {
     grid.insertBefore(header, grid.firstChild);
   }
   // Fehlende Folgen je Kommissar (Tatort-Katalog, seit 1.4.65).
-  applyCatalogGaps(grid, stale);
+  if (!plFilter) applyCatalogGaps(grid, stale);
   }
 
 }

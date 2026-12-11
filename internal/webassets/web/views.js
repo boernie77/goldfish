@@ -494,6 +494,13 @@ function openDisplayPrefsDialog() {
   alphaBox.checked = toggleable && !alphaSidebarHiddenHere();
 
   moviesBox.checked = state.showFilenameMovies;
+  const plBox = $("#displayPrefsPlaylistBadge");
+  plBox.checked = state.showPlaylistBadge;
+  plBox.onchange = () => {
+    state.showPlaylistBadge = plBox.checked;
+    try { localStorage.setItem("showPlaylistBadge", plBox.checked ? "1" : "0"); } catch {}
+    refreshPlaylistBadges();
+  };
   tvBox.checked = state.showFilenameTv;
 
   renderDeleteWatchedButtonPrefs();

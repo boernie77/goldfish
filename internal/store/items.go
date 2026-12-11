@@ -605,6 +605,23 @@ func (s *Store) itemsFromWhere(f ItemFilter) (string, []any) {
 		}
 		args = append(args, f.UserID, isAdmin)
 	}
+	if f.InPlaylist == "yes" || f.InPlaylist == "no" {
+		not := ""
+		if f.InPlaylist == "no" {
+			not = "NOT "
+		}
+		q += ` AND ` + not + `EXISTS (
+			SELECT 1 FROM playlist_items pi
+			JOIN playlists pl ON pl.id = pi.playlist_id
+			WHERE pi.item_id = i.id
+			  AND (pl.user_id = ? OR (pl.user_id IS NULL AND ? = 1))
+		)`
+		isAdmin := 0
+		if f.IsAdmin {
+			isAdmin = 1
+		}
+		args = append(args, f.UserID, isAdmin)
+	}
 	if f.MusicAlbumID > 0 {
 		q += ` AND i.music_album_id = ?`
 		args = append(args, f.MusicAlbumID)

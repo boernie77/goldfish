@@ -390,6 +390,7 @@ func (s *Server) listItems(w http.ResponseWriter, r *http.Request) {
 		Watched:         q.Get("watched"),
 		Favorite:        q.Get("favorite"),
 		RatingFilter:    q.Get("rating"),
+		InPlaylist:      q.Get("inPlaylist"),
 		MatchState:      q.Get("match"),
 		DupesOnly:       q.Get("duplicates") == "yes",
 		FileDupesOnly:   q.Get("fileDuplicates") == "yes",
@@ -594,6 +595,7 @@ func (s *Server) randomItem(w http.ResponseWriter, r *http.Request) {
 		Watched:      q.Get("watched"),
 		Favorite:     q.Get("favorite"),
 		RatingFilter: q.Get("rating"),
+		InPlaylist:   q.Get("inPlaylist"),
 		MatchState:   q.Get("match"),
 		// searchMode=fuzzy: siehe listItems oben — beide Handler müssen
 		// dieselben Filter-Parameter auswerten (CLAUDE.md-Regel nach dem

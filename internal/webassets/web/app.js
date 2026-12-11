@@ -29,6 +29,10 @@ const state = {
   // Default an (Verhalten unverändert gegenüber vorher, wo card-filename immer lief).
   showFilenameMovies: (() => { try { return localStorage.getItem("showFilenameMovies") !== "0"; } catch { return true; } })(),
   showFilenameTv: (() => { try { return localStorage.getItem("showFilenameTv") !== "0"; } catch { return true; } })(),
+  // Playlist-Markierung auf Kacheln (Menü „Anzeige", seit 1.6.37, Default an)
+  // und Zuordnung {itemId: [Playlist-Namen]} des angemeldeten Users.
+  showPlaylistBadge: (() => { try { return localStorage.getItem("showPlaylistBadge") !== "0"; } catch { return true; } })(),
+  playlistMembership: {},
   // Dateigröße auf den Kacheln je Bibliotheksart (seit 1.4.62, Default an,
   // pro Browser wie die Dateinamen — User-Wunsch 2026-09-30).
   showSizeMovies: (() => { try { return localStorage.getItem("showSizeMovies") !== "0"; } catch { return true; } })(),
@@ -332,7 +336,7 @@ function shuffleInPlace(arr) {
 
 // Setzt alle Suche/Filter-Kontrollen zurück (beim Library-Wechsel).
 function resetFilters() {
-  const inputs = ["#searchInput", "#watchedFilter", "#ratingFilter", "#typeFilter", "#sortSelect"];
+  const inputs = ["#searchInput", "#watchedFilter", "#ratingFilter", "#playlistFilter", "#typeFilter", "#sortSelect"];
   for (const sel of inputs) {
     const el = $(sel);
     if (!el) continue;
@@ -982,13 +986,14 @@ function persistFiltersForContext() {
   const watched = $("#watchedFilter") ? $("#watchedFilter").value : "";
   const rating = $("#ratingFilter") ? $("#ratingFilter").value : "";
   const typeF = $("#typeFilter") ? $("#typeFilter").value : "";
+  const playlist = $("#playlistFilter") ? $("#playlistFilter").value : "";
   const genres = Array.from(state.genreFilter || []);
   const resBuckets = Array.from(state.resBuckets || []);
   try {
-    if (!watched && !rating && !typeF && !genres.length && !resBuckets.length) {
+    if (!watched && !rating && !typeF && !playlist && !genres.length && !resBuckets.length) {
       localStorage.removeItem(key);
     } else {
-      localStorage.setItem(key, JSON.stringify({ watched, rating, typeF, genres, resBuckets }));
+      localStorage.setItem(key, JSON.stringify({ watched, rating, typeF, playlist, genres, resBuckets }));
     }
   } catch {}
 }
@@ -1003,6 +1008,7 @@ function restoreFiltersForContext() {
     if (!parsed) return;
     if (parsed.watched && $("#watchedFilter")) $("#watchedFilter").value = parsed.watched;
     if (parsed.rating && $("#ratingFilter")) $("#ratingFilter").value = parsed.rating;
+    if (parsed.playlist && $("#playlistFilter")) $("#playlistFilter").value = parsed.playlist;
     if (parsed.typeF && $("#typeFilter")) $("#typeFilter").value = parsed.typeF;
     if (Array.isArray(parsed.genres) && parsed.genres.length) {
       state.genreFilter = new Set(parsed.genres);
@@ -1165,6 +1171,18 @@ function applyRatingFilter(params) {
 }
 function currentRatingFilter() {
   return ($("#ratingFilter") && $("#ratingFilter").value) || "";
+}
+
+// Playlist-Filter („In einer / in keiner Playlist"). Ausgeblendet (Startseite,
+// Playlists, Sammlungen, Musik) zählt er nicht.
+function currentPlaylistFilter() {
+  const label = $("#playlistFilterLabel");
+  if (!label || label.classList.contains("hidden")) return "";
+  return $("#playlistFilter").value;
+}
+function applyPlaylistFilter(params) {
+  const v = currentPlaylistFilter();
+  if (v) params.set("inPlaylist", v);
 }
 
 function setupResolutionDropdown() {
@@ -1373,6 +1391,7 @@ async function loadLibraries() {
     // openHomePrefsDialog). Still bei Fehler: Reiterleiste zeigt dann
     // einfach die volle, unsortierte Liste.
     api("/api/nav/preferences").catch(() => null),
+    loadPlaylistMembership(),
   ]);
   state.navPrefs = (navPrefsResp && navPrefsResp.libraries) || [];
   const sel = $("#librarySelect");
@@ -1716,6 +1735,7 @@ function wire() {
   updateSortDirIcon();
   $("#watchedFilter").addEventListener("change", () => { persistFiltersForContext(); loadItems(); });
   $("#typeFilter").addEventListener("change", () => { persistFiltersForContext(); loadItems(); });
+  $("#playlistFilter").addEventListener("change", () => { persistFiltersForContext(); loadItems(); });
   { const rf = $("#ratingFilter"); if (rf) rf.addEventListener("change", () => { persistFiltersForContext(); loadItems(); }); }
   setupResolutionDropdown();
   setupGenreDropdown();

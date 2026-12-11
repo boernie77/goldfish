@@ -97,6 +97,13 @@
         <option value="yes">Nur gesehen</option>
       </select>
     </label>
+    <label class="field-label hidden" id="playlistFilterLabel">Playlist
+      <select id="playlistFilter">
+        <option value="">Alle</option>
+        <option value="yes">In einer Playlist</option>
+        <option value="no">In keiner Playlist</option>
+      </select>
+    </label>
     <label class="field-label" id="ratingFilterLabel">Bewertung
       <select id="ratingFilter">
         <option value="">Alle</option>
@@ -1178,6 +1185,11 @@
     <span class="switch"><input id="displayPrefsAlphaSidebar" type="checkbox" /><span class="slider"></span></span>
   </label>
   <p class="hint" style="margin:2px 0 12px">Wirkt nur für den gerade geöffneten Ordner — in anderen Ordnern separat einstellbar.</p>
+  <label class="switch-row">
+    <span>Playlist-Markierung auf Kacheln anzeigen</span>
+    <span class="switch"><input id="displayPrefsPlaylistBadge" type="checkbox" /><span class="slider"></span></span>
+  </label>
+  <p class="hint" style="margin:2px 0 12px">Kleines Symbol auf jedem Video, das in einer deiner Playlists liegt. Mauszeiger darauf zeigt, in welchen.</p>
   <label class="switch-row">
     <span>Dateinamen auf Film-Kacheln anzeigen</span>
     <span class="switch"><input id="displayPrefsFilenameMovies" type="checkbox" /><span class="slider"></span></span>

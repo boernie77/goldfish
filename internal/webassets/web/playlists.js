@@ -221,6 +221,44 @@ async function handleQuickCreatePlaylist(e) {
   } catch (err) { appAlert(err.message); }
 }
 
+// --- Kachel-Markierung „liegt in einer Playlist" ---
+
+async function loadPlaylistMembership() {
+  try { state.playlistMembership = await api("/api/playlists/membership") || {}; }
+  catch { /* Markierung ist Beiwerk — alten Stand behalten */ }
+}
+
+function playlistBadgeHTML(itemID) {
+  const names = state.showPlaylistBadge && state.playlistMembership[itemID];
+  if (!names || !names.length) return "";
+  const label = escapeHTML(`In Playlist: ${names.join(", ")}`);
+  return `<span class="pl-badge" title="${label}" aria-label="${label}">${ICON_PLAYLIST_SVG}</span>`;
+}
+
+// Setzt die Markierung auf allen sichtbaren Kacheln neu, ohne das Grid neu
+// aufzubauen (Scroll-Position bleibt).
+function refreshPlaylistBadges() {
+  document.querySelectorAll(".card[data-item-id]").forEach(card => {
+    const thumb = card.querySelector(".thumb");
+    if (!thumb) return;
+    thumb.querySelector(".pl-badge")?.remove();
+    thumb.insertAdjacentHTML("beforeend", playlistBadgeHTML(card.dataset.itemId));
+  });
+}
+
+// Von api() nach jeder Playlist-Änderung angestoßen; gebündelt, weil
+// Bulk-Hinzufügen viele Requests nacheinander schickt.
+let playlistMembershipTimer = null;
+function schedulePlaylistMembershipRefresh() {
+  clearTimeout(playlistMembershipTimer);
+  playlistMembershipTimer = setTimeout(async () => {
+    await loadPlaylistMembership();
+    invalidateItemsCache();
+    if (currentPlaylistFilter()) loadItems();
+    else refreshPlaylistBadges();
+  }, 500);
+}
+
 // --- Zufällige Wiedergabe ---
 
 // randomParams: baut die URL-Parameter für /api/items/random aus dem aktuellen Kontext.
@@ -266,6 +304,7 @@ function randomParams() {
   const match = currentMatchMode(); if (match) params.set("match", match);
   // Auflösungs-Filter (Multi-Select-Buckets)
   applyResolutionFilter(params);
+  applyPlaylistFilter(params);
   return params;
 }
 

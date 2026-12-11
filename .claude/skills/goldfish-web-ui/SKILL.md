@@ -1152,3 +1152,7 @@ läuft in `boot()` und schreibt eine wartende Anfrage orange in die Menüzeile
   (`updateAlphaSidebar`: `inPlaylists`); kein Per-Ordner-Toggle dort.
 - Button „🎲 Zufällig abspielen" in der Übersicht (zufällig aus allen Video-Playlists) und in jeder geöffneten Playlist (ruft `playRandom`).
 
+### Playlist-Markierung + Playlist-Filter (seit 1.6.37)
+- Kachel-Badge `.pl-badge` (`top:66 left:6`, 24×24 — in der Overlay-Tabelle damit belegt). Daten: `GET /api/playlists/membership` → `{itemId: [Namen]}`, nur eigene Playlists. Geladen in `loadLibraries()`, nach jeder Mutation auf `/api/playlists*` neu (Hook in `api()`). Schalter im Menü „Anzeige", localStorage `showPlaylistBadge`, Default an.
+- Filter `#playlistFilter` → `inPlaylist=yes|no` an `/api/items` und `/api/items/random` (`ItemFilter.InPlaylist`). Nur innerhalb einer Video-Bibliothek sichtbar. Aktiv → flache Liste des aktuellen Ordners samt Unterordnern, keine Staffel-Ansicht. Pro Bibliothek gespeichert wie die anderen Filter. Apps haben beides noch nicht.
+

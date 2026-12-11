@@ -1373,6 +1373,20 @@ body.selection-mode .track-row-select { display: flex; }
   font-weight: 600;
   letter-spacing: .3px;
 }
+.thumb .pl-badge {
+  position: absolute;
+  top: 66px;
+  left: 6px;
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(59, 130, 246, 0.9);
+  color: #fff;
+  border-radius: 50%;
+  font-size: 15px;
+}
 .thumb .variant-badge {
   position: absolute;
   /* UNTER dem Rating (das bei top:6 sitzt + ~22px hoch ist), nicht

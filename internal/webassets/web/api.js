@@ -48,6 +48,9 @@ async function api(path, opts = {}) {
     credentials: "same-origin",
     ...opts,
   });
+  if (res.ok && opts.method && opts.method !== "GET" && path.startsWith("/api/playlists")) {
+    schedulePlaylistMembershipRefresh();
+  }
   if (res.status === 401) {
     // Session abgelaufen → zum Login leiten
     location.href = "/login.html";

@@ -322,6 +322,34 @@ func (s *Store) PlaylistsForItem(itemID, userID int64) ([]int64, error) {
 	return ids, rows.Err()
 }
 
+// PlaylistMembership liefert je Item die Namen der Playlists DIESES Users, in
+// denen es liegt (Kachel-Markierung). Sichtbarkeit wie ListPlaylistsForUser.
+func (s *Store) PlaylistMembership(userID int64, isAdmin bool) (map[int64][]string, error) {
+	adminFlag := 0
+	if isAdmin {
+		adminFlag = 1
+	}
+	rows, err := s.db.Query(
+		`SELECT pi.item_id, p.name FROM playlist_items pi
+		   JOIN playlists p ON p.id = pi.playlist_id
+		  WHERE p.user_id = ? OR (p.user_id IS NULL AND ? = 1)
+		  ORDER BY p.name COLLATE NOCASE`, userID, adminFlag)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+	out := map[int64][]string{}
+	for rows.Next() {
+		var id int64
+		var name string
+		if err := rows.Scan(&id, &name); err != nil {
+			return nil, err
+		}
+		out[id] = append(out[id], name)
+	}
+	return out, rows.Err()
+}
+
 // normalizePlaylistName erlaubt einfache Validierung zentral.
 func NormalizePlaylistName(name string) (string, error) {
 	name = strings.TrimSpace(name)

@@ -34,6 +34,7 @@ func TestListAndRandomShareFilterParams(t *testing.T) {
 	// schlimmsten Fall Inhalte, die der Nutzer nicht sehen darf.
 	scopeParams := []string{
 		"playlistId", // Playlist-Filter (v1.4.6)
+		"inPlaylist", // In Playlist / in keiner Playlist (v1.6.37)
 		"personId",   // Schauspieler-Filter
 		"search",
 		"searchMode", // FTS5-Fuzzy-Suche (exakt vs. Präfix-Erweiterung)

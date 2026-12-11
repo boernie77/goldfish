@@ -1017,6 +1017,7 @@ function renderCard(it, opts = {}) {
       ${variantBadge}
       ${dupeBadge}
       ${userRating}
+      ${playlistBadgeHTML(it.id)}
       <span class="badge">${(it.container || "").toUpperCase()}</span>
       ${res ? `<span class="res-badge">${res}</span>` : ""}
       <span class="duration">${fmtDuration(it.durationSec)}</span>

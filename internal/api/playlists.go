@@ -234,6 +234,22 @@ func (s *Server) reorderPlaylist(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(204)
 }
 
+// playlistMembership: {itemId: [Playlist-Namen]} für die Kachel-Markierung —
+// ausschließlich die Playlists des angemeldeten Users.
+func (s *Server) playlistMembership(w http.ResponseWriter, r *http.Request) {
+	me := currentUser(r)
+	if me == nil {
+		writeError(w, 401, "nicht angemeldet")
+		return
+	}
+	m, err := s.Store.PlaylistMembership(me.ID, me.IsAdmin)
+	if err != nil {
+		writeError(w, 500, err.Error())
+		return
+	}
+	writeJSON(w, 200, m)
+}
+
 // playlistsForItem: in welchen EIGENEN Playlists steckt dieses Item schon?
 // (für die Checkmarks im "Zu Playlist hinzufügen"-Dialog)
 func (s *Server) playlistsForItem(w http.ResponseWriter, r *http.Request) {

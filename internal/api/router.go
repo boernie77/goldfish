@@ -299,6 +299,7 @@ func (s *Server) Router() http.Handler {
 		// Playlists
 		r.Get("/playlists", s.listPlaylists)
 		r.Post("/playlists", s.createPlaylist)
+		r.Get("/playlists/membership", s.playlistMembership)
 		r.Put("/playlists/{id}", s.renamePlaylist)
 		r.Delete("/playlists/{id}", s.deletePlaylist)
 		r.Get("/playlists/{id}/items", s.listPlaylistItems)
@@ -443,7 +444,7 @@ const buildTag = "2026-05-02T10:00Z"
 // versioniert. **Bei JEDEM Deploy die Patch-Stelle um 1 erhöhen** (User-Vorgabe
 // 2026-08-31: "Server Version bei jedem deploy um x.x.1 erhöhen"). Wird im
 // /api/health ausgeliefert und im Zahnrad-Menü der Web-UI angezeigt.
-const appVersion = "1.6.36"
+const appVersion = "1.6.37"
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	resp := map[string]any{
