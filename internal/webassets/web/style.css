@@ -92,6 +92,8 @@ body { padding-top: calc(var(--topbar-h, 60px) + var(--lib-nav-h, 0px)); }
 }
 
 .controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+/* Auswählen/Zufall/Scan: volle Breite → immer eigene Zeile. */
+.controls-actions { display: flex; flex-basis: 100%; gap: 8px; align-items: center; }
 
 /* Label horizontal neben dem Select — damit passen alle Controls auf eine Zeile */
 .field-label {
