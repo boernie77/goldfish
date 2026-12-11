@@ -38,6 +38,7 @@ Eine Umbenennung des Modulpfads ist bewusst unterlassen (nur Churn).
 - Zwei bewusst dokumentierte Ausnahmen vom +0.0.1-Schema: 1.0.94 → **1.2.0** und 1.2.53 → **1.3.0**
   (beide ausdrücklich so gewünscht). Danach läuft die Patch-Regel auf der neuen Basis weiter.
 - 1.4.71 → **1.5.0** (2026-10-07, wie angekündigt erfolgt), danach wieder +0.0.1 pro Deploy.
+- 1.6.38 → **1.7.0** (2026-12-11, ausdrücklich so gewünscht), danach wieder +0.0.1 pro Deploy.
 - **Versions-Bump per `python`/Edit und danach `grep appVersion` prüfen** — ein `sed` im `&&`-Chain hat 1.5.1 schon einmal verschluckt.
 - Die App-Repos (Android/Apple/Linux/FireTV) zählen unabhängig davon.
 

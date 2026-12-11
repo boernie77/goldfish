@@ -54,6 +54,7 @@ body { padding-top: calc(var(--topbar-h, 60px) + var(--lib-nav-h, 0px)); }
    wrappende Controls. */
 .topbar-corner {
   position: relative;
+  align-self: flex-start; /* bleibt oben, auch wenn die Controls mehrzeilig sind */
   margin-left: auto;
   flex-shrink: 0;
   display: inline-flex;
