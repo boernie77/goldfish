@@ -422,8 +422,11 @@ func (s *Store) itemsFromWhere(f ItemFilter) (string, []any) {
 	case "no":
 		q += ` AND COALESCE(us.watched, 0) = 0`
 	}
-	if f.Favorite == "yes" {
+	switch f.Favorite {
+	case "yes":
 		q += ` AND COALESCE(us.favorite, 0) = 1`
+	case "no":
+		q += ` AND COALESCE(us.favorite, 0) = 0`
 	}
 	switch f.RatingFilter {
 	case "unrated":

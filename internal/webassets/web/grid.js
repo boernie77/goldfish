@@ -357,7 +357,7 @@ async function loadItemsBody() {
   // Unterordner NUR dessen Favoriten (rekursiv inkl. Unterordner), nicht
   // library-weit (gleiche Konvention wie die Flat-Sorts / der folder-gescopte
   // Scan; User-Wunsch 2026-08-30). Library-Wechsel wirkt weiterhin.
-  if (currentFavoriteMode() === "yes" && state.currentLibrary && !isMusicFlatLib) return await renderFavoritesFlatBranch();
+  if (currentFavoriteMode() && state.currentLibrary && !isMusicFlatLib) return await renderFavoritesFlatBranch();
 
   // Flache Sort-Modi: "Zuletzt abgespielt", "Zuletzt hinzugefügt", "Laufzeit",
   // "Veröffentlicht" und "Dateiname". Alle ignorieren die Ordner-STRUKTUR
@@ -617,6 +617,7 @@ async function loadItemsBody() {
       if (wat === "yes" && !it.watched) return false;
       if (wat === "no" && it.watched) return false;
       if (fav === "yes" && !it.favorite) return false;
+      if (fav === "no" && it.favorite) return false;
       const r = it.rating || 0;
       if (rat === "unrated" && r !== 0) return false;
       if (rat === "min1" && r < 1) return false;
@@ -1243,7 +1244,7 @@ async function loadItemsBody() {
     const searchQ = $("#searchInput").value.trim();
     const p = new URLSearchParams({
       libraryId: state.currentLibrary,
-      favorite: "yes",
+      favorite: currentFavoriteMode(),
       sort: currentSortMode(),
       dir: effectiveSortDir(),
     });

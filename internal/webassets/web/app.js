@@ -302,7 +302,8 @@ function variantLabel(v) {
 // keine separaten Filter mehr. Die Helfer kapseln das Lookup, damit der Rest
 // des Codes unverändert „favorite=yes / match=unmatched"-Semantik nutzen kann.
 function currentFavoriteMode() {
-  return $("#sortSelect").value === "favorites" ? "yes" : "";
+  const v = $("#sortSelect").value;
+  return v === "favorites" ? "yes" : v === "nofavorites" ? "no" : "";
 }
 function currentMatchMode() {
   const v = $("#sortSelect").value;
@@ -319,7 +320,7 @@ function currentInterlacedMode() {
 // ignoriert SQLite sie und fällt auf Default-Order zurück.
 function currentSortMode() {
   const v = $("#sortSelect").value || "title";
-  if (v === "favorites" || v === "unmatched" || v === "unconfirmed" || v === "duplicates" || v === "multiversion" || v === "suspicious" || v === "interlaced" || v === "simnames" || v === "shuffle") return "title";
+  if (v === "favorites" || v === "nofavorites" || v === "unmatched" || v === "unconfirmed" || v === "duplicates" || v === "multiversion" || v === "suspicious" || v === "interlaced" || v === "simnames" || v === "shuffle") return "title";
   return v;
 }
 // Fisher-Yates Shuffle für client-seitige Zufalls-Sortierung — Server liefert
@@ -1031,7 +1032,7 @@ function restoreFiltersForContext() {
 // Default-Sortierung ersetzt werden — sonst verliert man den Filter sofort
 // beim Reingehen und sieht alle Items, statt der unmatched/duplicates/etc.
 const PSEUDO_FILTER_MODES = new Set([
-  "unmatched", "unconfirmed", "favorites", "duplicates", "multiversion", "suspicious", "interlaced", "simnames",
+  "unmatched", "unconfirmed", "favorites", "nofavorites", "duplicates", "multiversion", "suspicious", "interlaced", "simnames",
 ]);
 
 // Sort-Modi, die eine flache, library-weite Liste zeigen (Ordner-Struktur
@@ -1140,7 +1141,7 @@ function updateSortDirIcon() {
   // und „Zufällig". Button wird ausgegraut + disabled, damit der User nicht
   // erwartet dass ein Klick was bewirkt.
   const v = $("#sortSelect").value || "title";
-  const directionless = (v === "shuffle" || v === "favorites" || v === "unmatched" || v === "unconfirmed"
+  const directionless = (v === "shuffle" || v === "favorites" || v === "nofavorites" || v === "unmatched" || v === "unconfirmed"
                        || v === "duplicates" || v === "multiversion" || v === "suspicious" || v === "interlaced"
                        || v === "simnames");
   if (directionless) {
