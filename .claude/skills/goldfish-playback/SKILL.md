@@ -1218,3 +1218,14 @@ Feature über alle Clients (Browser, iOS/macOS/tvOS, Android, Fire TV, Linux):
 - Musik-Genres sind nicht Teil davon (dafür gibt es den Genre-Filter `?genre=`).
 - Die Clients Apple/Android/Fire TV/Linux haben die Sektion seit 2026-10-16 (Apple `9e840e1`, Android `a68250b`, Fire TV `74fc279`, Linux `09f09f7`) — gelten erst nach neuem Build.
 - **Suche ohne Titeltreffer (v1.5.15, 2026-10-16):** `renderDefaultLibraryGrid` (`grid.js`) brach bei 0 Titeltreffern mit `return` ab, BEVOR `appendSearchResultCards` Schauspieler- und Genre-Sektion lud („dakota" in Filme → 0 Treffer trotz Dakota Johnson). Ab 3 Zeichen läuft jetzt immer `appendSearchResultCards`; die „Keine Treffer"-Meldung kommt von dort. Der Server-Teil (`SearchPeoplePrefix`) war korrekt (gegen Live-DB-Kopie geprüft). Der globale/Playlist-Pfad hatte den Fix schon (siehe Kommentar `grid.js` ~530).
+
+## Videowechsel & Zeitmessung (seit 1.7.1, 2026-12-13)
+
+- **Beim Wechsel bei offenem Player** (⏭/⏮, Playlist, nächste Folge) hält `beginSwitch()` in
+  `player.js` das alte Video sofort an und deckt es mit „Lädt …" ab; `endSwitch()` räumt beim
+  ersten Bild, Fehler oder Schließen auf. `state.switching` sperrt Doppelklicks nur bis zum
+  Setzen der neuen Quelle. Während des Wechsels kein Pause-Prefetch.
+- **`[timing]`-Zeilen im Container-Log** (`api/timing.go`): `zufall`, `info` (`/api/playback`:
+  datenbank, mp4-pruefung, spuren, ordner), `transcode` (planung, ffmpeg-start, playlist; nur
+  neue Sitzung), `segment` (nur bei >1 s Wartezeit). Anlass: Wechsel dauerten teils viele
+  Sekunden; Verdacht (noch unbelegt) anlaufende Unraid-Platten.

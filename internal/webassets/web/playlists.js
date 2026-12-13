@@ -352,7 +352,7 @@ async function playRandom() {
 }
 
 async function shuffleNext() {
-  if (!state.shuffleMode) return;
+  if (!state.shuffleMode || state.switching) return;
   // Wenn wir in der History zurückgesprungen sind, vorwärts innerhalb der History
   if (state.shuffleIdx < state.shuffleHistory.length - 1) {
     state.shuffleIdx++;
@@ -360,18 +360,21 @@ async function shuffleNext() {
     return;
   }
   // Sonst: neues Zufalls-Item holen und anhängen
+  beginSwitch();
   try {
     const item = await api(`/api/items/random?${state.shuffleParams ?? randomParams()}`);
     state.shuffleHistory.push(item);
     state.shuffleIdx = state.shuffleHistory.length - 1;
     openShuffleItem(item);
   } catch (e) {
+    endSwitch();
+    try { state.vjs?.play()?.catch(() => {}); } catch {}
     appAlert("Kein weiteres Zufallsvideo: " + e.message);
   }
 }
 
 function shufflePrev() {
-  if (!state.shuffleMode || state.shuffleIdx <= 0) return;
+  if (!state.shuffleMode || state.switching || state.shuffleIdx <= 0) return;
   state.shuffleIdx--;
   openShuffleItem(state.shuffleHistory[state.shuffleIdx]);
 }

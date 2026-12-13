@@ -677,6 +677,7 @@ func (s *Server) randomItem(w http.ResponseWriter, r *http.Request) {
 	if genres, ok := q["genre"]; ok {
 		f.Genres = genres
 	}
+	tm := newPhaseTimer()
 	items, err := s.Store.ListItems(f)
 	if err != nil {
 		writeError(w, 500, err.Error())
@@ -686,6 +687,8 @@ func (s *Server) randomItem(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 404, "keine Items in diesem Kontext")
 		return
 	}
+	tm.Mark("datenbank")
+	tm.Log("zufall", items[0].ID)
 	writeJSON(w, 200, items[0])
 }
 

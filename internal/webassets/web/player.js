@@ -752,7 +752,32 @@ function askResume(positionSec) {
   });
 }
 
+// Wechsel zum nächsten Video bei offenem Player: das alte sofort anhalten und
+// abdecken, statt es weiterlaufen zu lassen, bis der Server das neue geliefert
+// hat. state.switching gilt nur bis die neue Quelle gesetzt ist (Doppelklick-
+// Sperre), die Abdeckung bleibt bis zum ersten Bild.
+function beginSwitch() {
+  const vjs = state.vjs;
+  if (!vjs || vjs.isDisposed() || !$("#playerDialog").open) return;
+  state.switching = true;
+  clearStartBufferGate();
+  stopPausePrefetch();
+  try { vjs.pause(); } catch {}
+  if (vjs.el().querySelector(".player-switching")) return;
+  const cover = document.createElement("div");
+  cover.className = "player-switching";
+  cover.textContent = "Lädt …";
+  const bar = vjs.getChild("controlBar");
+  vjs.el().insertBefore(cover, bar ? bar.el() : null);
+}
+
+function endSwitch() {
+  state.switching = false;
+  document.querySelectorAll(".player-switching").forEach(el => el.remove());
+}
+
 async function openPlayer(item, opts = {}) {
+  beginSwitch();
   state.currentItem = item;
   state.watchedFired = false;
   state.pendingResumeSec = 0;
@@ -810,7 +835,12 @@ async function openPlayer(item, opts = {}) {
   // opts.profile: die automatisch gestartete nächste Folge übernimmt die
   // zuletzt gewählte Auflösung (siehe maybeAutoplayNextEpisode). Für einen
   // normal geöffneten Titel bleibt es bei "orig" (keine Begrenzung).
-  await applyPlayback(item, "auto", opts.profile || "orig", prefAudioIdx);
+  try {
+    await applyPlayback(item, "auto", opts.profile || "orig", prefAudioIdx);
+  } catch (e) {
+    endSwitch();
+    throw e;
+  }
   updatePlayerButtons();
 }
 
@@ -1298,6 +1328,9 @@ async function applyPlayback(item, mode, profile, audioIdx, deinterlace) {
       }
     }
     vjs.src({ src: info.url, type: srcType });
+    state.switching = false;
+    vjs.one("loadeddata", endSwitch);
+    vjs.one("error", endSwitch);
     // currentTime explizit setzen, sonst „erinnert" sich der wiederverwendete
     // Player an die letzte Position des vorherigen Streams. Direct Play:
     // resumeForDirectPlay (0 bei „Von Anfang"). Transcode: lokal IMMER 0,
@@ -1413,7 +1446,7 @@ async function applyPlayback(item, mode, profile, audioIdx, deinterlace) {
     // Segmente per eigenem fetch() in den Browser-HTTP-Cache. VHS bedient sich
     // beim Weiterspielen dann daraus statt erneut ueber die (ggf. langsame)
     // Leitung zu muessen.
-    vjs.on("pause", () => startPausePrefetch(vjs));
+    vjs.on("pause", () => { if (!state.switching) startPausePrefetch(vjs); });
     vjs.on("play", stopPausePrefetch);
     vjs.on("ended", stopPausePrefetch);
     // Dialog-Resize → Video.js intern neu layouten (ControlBar-Breite, Tech-Size).
@@ -1686,6 +1719,7 @@ function detachPlayerResizeObserver(vjs) {
 }
 
 function disposePlayer() {
+  endSwitch();
   hideBufferOverlay();
   hideNextEpisodeOverlay();
   clearStartBufferGate();

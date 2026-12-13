@@ -40,6 +40,7 @@ func resolveDeinterlace(param string, isInterlaced bool) bool {
 // playbackInfo tells the client which mode to use and which URL to load.
 // Query ?mode=auto|direct|transcode erlaubt einen Override.
 func (s *Server) playbackInfo(w http.ResponseWriter, r *http.Request) {
+	tm := newPhaseTimer()
 	id, err := pathInt(r, "id")
 	if err != nil {
 		writeError(w, 400, "ungültige id")
@@ -94,6 +95,7 @@ func (s *Server) playbackInfo(w http.ResponseWriter, r *http.Request) {
 		// überschreitet, wird Transcode erzwungen; sonst normal entschieden.
 		chosen = playback.DecideWithCap(it, profileObj)
 	}
+	tm.Mark("datenbank")
 	// Bei Direct Play für mp4/mov/m4v zusätzlich prüfen, ob das `moov`-Atom
 	// vor dem `mdat`-Atom liegt. Sonst können Browser den Stream nicht
 	// progressive dekodieren („Cannot parse metadata"). In dem Fall
@@ -107,6 +109,8 @@ func (s *Server) playbackInfo(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 	}
+
+	tm.Mark("mp4-pruefung")
 
 	// Stream-Liste dazupacken (Client zeigt Audio/Subtitle-Dropdown)
 	streams, _ := s.Store.ItemStreams(it.ID)
@@ -150,7 +154,10 @@ func (s *Server) playbackInfo(w http.ResponseWriter, r *http.Request) {
 	// erfasst nur eingebettete Spuren, deshalb hier zur Abfragezeit suchen —
 	// siehe internal/api/subtitles_sidecar.go. Index + Sortierung müssen zu
 	// `subtitleVTT` passen, das dieselbe Liste erneut aufbaut.
-	for si, sc := range findSidecarSubs(it.Path) {
+	tm.Mark("spuren")
+	sidecars := findSidecarSubs(it.Path)
+	tm.Mark("ordner")
+	for si, sc := range sidecars {
 		streams = append(streams, model.ItemStream{
 			Index:    sidecarIndexBase + si,
 			Type:     "subtitle",
@@ -193,6 +200,7 @@ func (s *Server) playbackInfo(w http.ResponseWriter, r *http.Request) {
 		}
 		resp["url"] = u
 	}
+	tm.Log("info", it.ID)
 	writeJSON(w, 200, resp)
 }
 
@@ -613,14 +621,17 @@ func (s *Server) transcodePlaylist(w http.ResponseWriter, r *http.Request) {
 	// planen — eine bestehende laeuft in dem Modus weiter, in dem sie
 	// entstanden ist.
 	var vodPlan *playback.VODPlan
+	var tm *phaseTimer // nur beim Start einer neuen Sitzung
 	if s.Playback.LookupSession(it.ID, profile, audioIdx, startSec, deinterlace) == nil {
 		who := "unbekannt"
 		if me := currentUser(r); me != nil {
 			who = me.Username
 		}
+		tm = newPhaseTimer()
 		if s.wantsVODPlaylist(r) {
 			vodPlan = playback.PlanVOD(it.Path, it.DurationSec, startSec, deinterlace, it.VideoCodec == "")
 		}
+		tm.Mark("planung")
 		log.Printf("[transcode] neue session item=%d %q benutzer=%s geraet=%q vod=%v",
 			it.ID, it.Title, who, deviceLabel(r), vodPlan != nil)
 	}
@@ -651,6 +662,9 @@ func (s *Server) transcodePlaylist(w http.ResponseWriter, r *http.Request) {
 		writeError(w, 500, "ffmpeg start: "+err.Error())
 		return
 	}
+	if tm != nil {
+		tm.Mark("ffmpeg-start")
+	}
 	if err := sess.WaitForPlaylist(20 * time.Second); err != nil {
 		// Rueckfall-Stufen: seit 2026-09-14 dekodiert der VAAPI-Pfad per
 		// Grafikeinheit. Scheitert die an dieser Datei, gibt ffmpeg sofort
@@ -679,6 +693,11 @@ func (s *Server) transcodePlaylist(w http.ResponseWriter, r *http.Request) {
 			writeError(w, 500, "playlist: "+err.Error())
 			return
 		}
+	}
+
+	if tm != nil {
+		tm.Mark("playlist")
+		tm.Log("transcode", it.ID)
 	}
 
 	// VOD: komplette Playlist aus dem Plan, unabhaengig davon, wie weit
@@ -981,6 +1000,9 @@ func (s *Server) serveVODSegment(w http.ResponseWriter, r *http.Request, it *mod
 		}
 		writeError(w, 404, "Segment nicht verfügbar")
 		return
+	}
+	if waited := time.Since(arrived); waited > time.Second {
+		log.Printf("[timing] segment item=%d nr=%d gewartet=%dms", it.ID, k, waited.Milliseconds())
 	}
 	w.Header().Set("Content-Type", "video/mp2t")
 	// Wie im EVENT-Weg 30 min: die Pausen-Vorladefunktion des Browsers legt
