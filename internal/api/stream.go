@@ -346,6 +346,9 @@ func (s *Server) playbackStop(w http.ResponseWriter, r *http.Request) {
 	if body.Reason == "ended" {
 		reasonLabel = "zu Ende"
 	}
+	if body.Reason == "switched" {
+		reasonLabel = "gewechselt"
+	}
 	lib, _ := s.Store.GetLibrary(it.LibraryID)
 	var kind model.LibraryKind
 	if lib != nil {

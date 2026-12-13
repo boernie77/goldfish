@@ -1229,3 +1229,6 @@ Feature über alle Clients (Browser, iOS/macOS/tvOS, Android, Fire TV, Linux):
   datenbank, mp4-pruefung, spuren, ordner), `transcode` (planung, ffmpeg-start, playlist; nur
   neue Sitzung), `segment` (nur bei >1 s Wartezeit). Anlass: Wechsel dauerten teils viele
   Sekunden; Verdacht (noch unbelegt) anlaufende Unraid-Platten.
+- **Seit 1.7.2:** `openPlayer` meldet beim Wechsel `stop` (reason `switched`) für das verlassene
+  Video, sonst lief dessen ffmpeg weiter. `logSlowRequests` schreibt API-Anfragen ab 700 ms als
+  `[timing] anfrage …` ins Log.

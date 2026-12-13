@@ -777,6 +777,11 @@ function endSwitch() {
 }
 
 async function openPlayer(item, opts = {}) {
+  // Wechsel bei offenem Player: die alte Umwandlung beenden, sonst rechnet und
+  // liest ffmpeg für das verlassene Video weiter (Leerlauf-Stopp erst nach 30 min).
+  if ($("#playerDialog").open && state.currentItem && state.currentItem.id !== item.id) {
+    reportPlaybackStop("switched");
+  }
   beginSwitch();
   state.currentItem = item;
   state.watchedFired = false;
