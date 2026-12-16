@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/boernie77/goldfish/internal/mediainput"
+	"github.com/boernie77/goldfish/internal/sidecar"
 	"github.com/boernie77/goldfish/internal/model"
 	"github.com/boernie77/goldfish/internal/nameparser"
 	"github.com/boernie77/goldfish/internal/store"
@@ -370,6 +371,8 @@ func (sc *Scanner) run(ctx context.Context, lib model.Library, force bool, folde
 		root string
 	}
 	var files []fileRef
+	// Untertitel-Dateien je Ordner: fallen beim Durchlaufen ohnehin an.
+	subFiles := map[string][]string{}
 	for _, root := range paths {
 		startDir := root
 		if folder != "" {
@@ -412,6 +415,10 @@ func (sc *Scanner) run(ctx context.Context, lib model.Library, force bool, folde
 			}
 			if supportedExt[strings.ToLower(filepath.Ext(path))] {
 				files = append(files, fileRef{path: path, root: root})
+			}
+			if sidecar.Exts[strings.ToLower(filepath.Ext(path))] {
+				dir := filepath.Dir(path)
+				subFiles[dir] = append(subFiles[dir], d.Name())
 			}
 			return nil
 		})
@@ -495,6 +502,18 @@ func (sc *Scanner) run(ctx context.Context, lib model.Library, force bool, folde
 			sc.newPaths = append(sc.newPaths, item.RelPath)
 		}
 		sc.mu.Unlock()
+	}
+
+	// Untertitel-Dateien zu den Videos festhalten – auch für unveränderte,
+	// eine Datei kann nachträglich dazugekommen oder verschwunden sein.
+	for _, ref := range files {
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		subs := sidecar.Match(ref.path, subFiles[filepath.Dir(ref.path)])
+		if err := sc.store.SetSubtitleIndex(ref.path, sidecar.Encode(ref.path, subs)); err != nil {
+			log.Printf("[scan] Untertitel-Index %s: %v", ref.path, err)
+		}
 	}
 
 	// Ausgeschlossene Ordner werden nie gewalkt — ihre Items landen deshalb

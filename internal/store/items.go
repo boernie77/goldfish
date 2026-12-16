@@ -60,6 +60,20 @@ func (s *Store) UpsertItem(it *model.Item) error {
 	return err
 }
 
+// SubtitleIndex liefert die beim Scan erfassten Untertitel-Dateien eines Items
+// ("" = noch nicht erfasst).
+func (s *Store) SubtitleIndex(itemID int64) (string, error) {
+	var raw sql.NullString
+	err := s.db.QueryRow(`SELECT subtitle_files FROM items WHERE id = ?`, itemID).Scan(&raw)
+	return raw.String, err
+}
+
+// SetSubtitleIndex speichert sie; unveränderte Werte werden nicht geschrieben.
+func (s *Store) SetSubtitleIndex(path, value string) error {
+	_, err := s.db.Exec(`UPDATE items SET subtitle_files = ? WHERE path = ? AND subtitle_files IS NOT ?`, value, path, value)
+	return err
+}
+
 // ItemIDByPath liefert die Item-ID zu einem absoluten Pfad, 0 wenn nicht gefunden.
 func (s *Store) ItemIDByPath(path string) (int64, error) {
 	var id int64

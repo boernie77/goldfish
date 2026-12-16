@@ -1,6 +1,8 @@
 package api
 
 import (
+	"github.com/boernie77/goldfish/internal/sidecar"
+
 	"os"
 	"path/filepath"
 	"testing"
@@ -25,8 +27,8 @@ func TestNormalizeSidecarLang(t *testing.T) {
 		"2": "", "1080p": "", "xyz": "", "sdh": "",
 	}
 	for in, want := range cases {
-		if got := normalizeSidecarLang(in); got != want {
-			t.Errorf("normalizeSidecarLang(%q) = %q, erwartet %q", in, got, want)
+		if got := sidecar.NormalizeLang(in); got != want {
+			t.Errorf("sidecar.NormalizeLang(%q) = %q, erwartet %q", in, got, want)
 		}
 	}
 }

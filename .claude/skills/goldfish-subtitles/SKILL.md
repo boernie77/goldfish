@@ -125,11 +125,12 @@ Aus der früheren Sammel-CLAUDE.md des Goldfish-Repos ausgelagerter Themenbereic
   unsichtbar**: sie standen in keinem Dropdown und es gab keinen Weg, sie zu
   laden. Eingebettete Textspuren im Container waren nie betroffen (die erfasst
   ffprobe beim Scan in `item_streams`).
-- **Erkennung zur ABFRAGEZEIT, nicht beim Scan** (`internal/api/subtitles_sidecar.go`,
-  `findSidecarSubs`): gleiche Konvention wie die erzeugten KI-/OCR-Untertitel,
-  die ebenfalls per `os.Stat` in `playbackInfo` gefunden werden. Eine
-  nachträglich hinzugelegte `.vtt` wirkt dadurch **sofort, ohne Rescan**.
-  Kostenpunkt ist EIN `os.ReadDir` des Videoordners pro `playbackInfo`-Aufruf.
+- **Erfassung beim Scan** (seit 2026-12-16, vorher Ordnersuche bei jeder Abfrage
+  – im Log bis 59 s): `internal/sidecar` (Regeln) + Spalte `items.subtitle_files`
+  (`{"video":…,"files":[…]}`, NULL = nie erfasst). Der Scan schreibt den Stand auch
+  für unveränderte Videos; `playbackInfo` und `subtitleVTT` lesen über
+  `itemSidecars`. Nur bei NULL oder geändertem Videonamen wird einmal live gesucht.
+  Eine nachträglich hinzugelegte Datei erscheint **erst nach dem nächsten Scan**.
 - **Unterstützte Endungen:** `.vtt`, `.srt`, `.ass`, `.ssa`. `.sub` fehlt
   absichtlich — MicroDVD ist frame-basiert (bräuchte die Bildrate) bzw. bei
   `.idx/.sub` bildbasiert, beides nichts für einen blinden ffmpeg-Durchlauf.

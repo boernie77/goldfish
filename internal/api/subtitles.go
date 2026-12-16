@@ -87,7 +87,7 @@ func (s *Server) subtitleVTT(w http.ResponseWriter, r *http.Request) {
 	// nach Pfad sortiert und damit stabil, solange der Ordnerinhalt gleich
 	// bleibt (siehe Kopfkommentar in subtitles_sidecar.go).
 	if idx >= sidecarIndexBase {
-		found := findSidecarSubs(it.Path)
+		found := s.itemSidecars(it)
 		pos := idx - sidecarIndexBase
 		if pos >= len(found) {
 			writeError(w, 404, "Untertitel-Datei nicht gefunden")

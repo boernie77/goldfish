@@ -470,6 +470,11 @@ func (s *Store) migrate() error {
 	if err := addCol("items", "match_skipped", "INTEGER NOT NULL DEFAULT 0"); err != nil {
 		return err
 	}
+	// subtitle_files: beim Scan erfasste Untertitel-Dateien (internal/sidecar),
+	// NULL = noch nicht erfasst.
+	if err := addCol("items", "subtitle_files", "TEXT"); err != nil {
+		return err
+	}
 	if err := addCol("items", "released_at", "DATETIME"); err != nil {
 		return err
 	}

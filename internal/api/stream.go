@@ -155,7 +155,7 @@ func (s *Server) playbackInfo(w http.ResponseWriter, r *http.Request) {
 	// siehe internal/api/subtitles_sidecar.go. Index + Sortierung müssen zu
 	// `subtitleVTT` passen, das dieselbe Liste erneut aufbaut.
 	tm.Mark("spuren")
-	sidecars := findSidecarSubs(it.Path)
+	sidecars := s.itemSidecars(it)
 	tm.Mark("ordner")
 	for si, sc := range sidecars {
 		streams = append(streams, model.ItemStream{
