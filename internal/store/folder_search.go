@@ -6,13 +6,19 @@ import (
 
 // SearchFolders findet Ordner, deren NAME (letztes Pfadsegment) q enthält — im
 // Ordner parent ("" = Bibliothek) samt allen Unterordnern, Groß-/Kleinschreibung
-// egal. Zählt Videos und Bilder darunter; Name ist der volle relative Pfad.
+// egal, Akzente ebenso; ".", "_" und "-" zählen als Leerzeichen, mehrere Wörter
+// müssen alle im Namen vorkommen. Anzeige-Verschiebungen (folder_alias) gelten:
+// gesucht wird im angezeigten Baum. Zählt Videos und Bilder darunter; Name ist der volle relative Pfad.
 // Für die Suche in Bibliotheken mit „🖼 Bilder": gesucht werden Ordner, keine
 // einzelnen Bilder. Maximal limit Treffer.
 func (s *Store) SearchFolders(libraryID int64, parent, q string, limit int) ([]Folder, error) {
-	q = strings.ToLower(strings.TrimSpace(q))
-	if q == "" {
+	terms := strings.Fields(searchNorm(q))
+	if len(terms) == 0 {
 		return []Folder{}, nil
+	}
+	aliases, err := s.ListFolderAliases(libraryID)
+	if err != nil {
+		return nil, err
 	}
 	prefix := ""
 	if parent != "" {
@@ -27,7 +33,11 @@ func (s *Store) SearchFolders(libraryID int64, parent, q string, limit int) ([]F
 	byDir := map[string]*acc{}
 	var order []string
 	scan := func(query string, isImage bool) error {
-		rows, err := s.db.Query(query, libraryID, escapeLike(prefix)+"%")
+		like := escapeLike(prefix) + "%"
+		if len(aliases) > 0 {
+			like = "%" // verschobene Ordner liegen physisch außerhalb von parent
+		}
+		rows, err := s.db.Query(query, libraryID, like)
 		if err != nil {
 			return err
 		}
@@ -40,12 +50,16 @@ func (s *Store) SearchFolders(libraryID int64, parent, q string, limit int) ([]F
 			if err := rows.Scan(&rp, &id, &hasThumb, &added); err != nil {
 				return err
 			}
+			rp = displayPath(aliases, rp)
+			if !strings.HasPrefix(rp, prefix) {
+				continue
+			}
 			rest := rp[len(prefix):]
 			segs := strings.Split(rest, "/")
 			dir := ""
 			for i := 0; i < len(segs)-1; i++ { // letztes Segment = Dateiname
 				dir += segs[i]
-				if strings.Contains(strings.ToLower(segs[i]), q) {
+				if containsAll(searchNorm(segs[i]), terms) {
 					full := prefix + dir
 					a := byDir[full]
 					if a == nil {
@@ -93,7 +107,7 @@ func (s *Store) SearchFolders(libraryID int64, parent, q string, limit int) ([]F
 			ThumbItemID: a.thumbItem, ThumbImageID: a.thumbImage, AddedAt: a.addedAt,
 		})
 	}
-	out, err := s.annotateDrilldown(libraryID, out)
+	out, err = s.annotateDrilldown(libraryID, out)
 	if err != nil {
 		return nil, err
 	}
@@ -103,4 +117,33 @@ func (s *Store) SearchFolders(libraryID int64, parent, q string, limit int) ([]F
 		}
 	}
 	return out, nil
+}
+
+// searchNorm vereinheitlicht Ordnernamen und Suchbegriff für den Vergleich.
+func searchNorm(s string) string {
+	return strings.NewReplacer(".", " ", "_", " ", "-", " ").Replace(strings.ToLower(unaccent(s)))
+}
+
+func containsAll(s string, terms []string) bool {
+	for _, t := range terms {
+		if !strings.Contains(s, t) {
+			return false
+		}
+	}
+	return true
+}
+
+// displayPath ist die Umkehrung von ResolveAlias: echter rel_path → angezeigter
+// Pfad. Der längste passende Ordner gewinnt.
+func displayPath(aliases []FolderAlias, p string) string {
+	best := -1
+	for i, a := range aliases {
+		if strings.HasPrefix(p, a.Folder+"/") && (best < 0 || len(a.Folder) > len(aliases[best].Folder)) {
+			best = i
+		}
+	}
+	if best < 0 {
+		return p
+	}
+	return aliases[best].Virtual() + p[len(aliases[best].Folder):]
 }

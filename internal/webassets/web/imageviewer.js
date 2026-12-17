@@ -12,8 +12,12 @@ function renderImageCard(im, idx, list) {
   const dim = im.width && im.height
     ? `${im.width}×${im.height}`
     : (im.sizeBytes ? (im.sizeBytes / 1048576).toFixed(1).replace(".", ",") + " MB" : "");
+  el._image = im;
+  const selected = state.selectedImages.has(im.id);
+  if (selected) el.classList.add("selected");
   el.innerHTML = `
     <div class="thumb">
+      <div class="card-select" data-select>${selected ? "✓" : ""}</div>
       <img class="thumb-img" loading="lazy" decoding="async" alt="" src="/api/images/${im.id}/thumb">
     </div>
     <div class="card-body">
@@ -21,8 +25,19 @@ function renderImageCard(im, idx, list) {
       <div class="card-meta"><span>🖼 ${escapeHTML(dim)}</span></div>
     </div>`;
   const open = () => openImageViewer(list, idx);
-  el.addEventListener("click", open);
-  el.addEventListener("keydown", (e) => { if (e.key === "Enter") open(); });
+  // Auswahl (nur Admin, für „Löschen"): Klick auf die Checkbox startet den
+  // Auswahl-Modus, darin markiert jeder Klick statt das Bild zu öffnen.
+  const activate = (e) => {
+    const admin = state.me && state.me.isAdmin;
+    if (admin && (state.selectionMode || e.target.closest("[data-select]"))) {
+      if (!state.selectionMode) setSelectionMode(true);
+      toggleImageSelection(im, el, e, list);
+      return;
+    }
+    open();
+  };
+  el.addEventListener("click", activate);
+  el.addEventListener("keydown", (e) => { if (e.key === "Enter") activate(e); });
   return el;
 }
 

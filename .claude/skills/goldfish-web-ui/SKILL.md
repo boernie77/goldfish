@@ -1156,3 +1156,9 @@ läuft in `boot()` und schreibt eine wartende Anfrage orange in die Menüzeile
 - Kachel-Badge `.pl-badge` (`top:66 left:6`, 24×24 — in der Overlay-Tabelle damit belegt). Daten: `GET /api/playlists/membership` → `{itemId: [Namen]}`, nur eigene Playlists. Geladen in `loadLibraries()`, nach jeder Mutation auf `/api/playlists*` neu (Hook in `api()`). Schalter im Menü „Anzeige", localStorage `showPlaylistBadge`, Default an.
 - Filter `#playlistFilter` → `inPlaylist=yes|no` an `/api/items` und `/api/items/random` (`ItemFilter.InPlaylist`). Nur innerhalb einer Video-Bibliothek sichtbar. Aktiv → flache Liste des aktuellen Ordners samt Unterordnern, keine Staffel-Ansicht. Pro Bibliothek gespeichert wie die anderen Filter. Apps haben beides noch nicht.
 
+
+### Bilder: Ordnersuche, „Meiste Bilder", Bildauswahl (seit 1.7.3)
+- `SearchFolders`: akzentunabhängig, `._-` = Leerzeichen, alle Wörter müssen im Ordnernamen stehen, folgt `folder_alias`. Trefferkacheln zeigen „in <Elternpfad>".
+- Sortierung `imagecount` (`data-images-only`): sortiert die sichtbaren Ordner (bzw. Suchtreffer) nach Bildzahl inkl. Unterordner; der Server bekommt `title`.
+- Bildauswahl: `state.selectedImages` (Map), nur Admin, `DELETE /api/images/{id}` mit Löschschutz. Nur Bilder gewählt → Klasse `.bulk-bar--images`. Apps haben das nicht.
+- ⚠ app.js hatte von 1.6.17 bis 1.7.2 doppelte `bulk*`-Funktionen; die alte Zweitkopie gewann (Ordner löschen entfernte nur Bilder). Prüfen: `grep -oE "^(async )?function \w+" app.js | sort | uniq -d`.

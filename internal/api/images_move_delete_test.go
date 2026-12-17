@@ -1,10 +1,15 @@
 package api
 
 import (
+	"context"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
+
+	"github.com/go-chi/chi/v5"
 
 	"github.com/boernie77/goldfish/internal/model"
 	"github.com/boernie77/goldfish/internal/store"
@@ -53,5 +58,40 @@ func TestImageFolderMove(t *testing.T) {
 	}
 	if ims, _ := st.ImagesUnderFolder(lib, "Bilder"); len(ims) != 0 {
 		t.Fatalf("alte Zeilen übrig")
+	}
+}
+
+func TestDeleteSingleImage(t *testing.T) {
+	st, err := store.Open(filepath.Join(t.TempDir(), "d.db"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = st.Close() })
+	dir := t.TempDir()
+	lib, _ := st.CreateLibrary("A", dir, model.KindPrivate)
+	p := filepath.Join(dir, "a.jpg")
+	_ = os.WriteFile(p, []byte("x"), 0o644)
+	_ = st.UpsertImage(&model.Image{LibraryID: lib, Path: p, RelPath: "a.jpg", Title: "a.jpg", ModTime: time.Now()})
+	ims, _ := st.ListImagesInFolder(lib, "")
+	srv := &Server{Store: st, ConfigDir: t.TempDir()}
+	del := func() int {
+		req := httptest.NewRequest("DELETE", "/api/images/x", nil)
+		rc := chi.NewRouteContext()
+		rc.URLParams.Add("id", strconv.FormatInt(ims[0].ID, 10))
+		req = req.WithContext(context.WithValue(req.Context(), chi.RouteCtxKey, rc))
+		w := httptest.NewRecorder()
+		srv.deleteImage(w, req.WithContext(withUser(req.Context(), &model.User{ID: 1, Username: "a", IsAdmin: true})))
+		return w.Code
+	}
+	_ = st.SetDeleteProtection(lib, "", true)
+	if c := del(); c != 403 {
+		t.Fatalf("Löschschutz: %d", c)
+	}
+	_ = st.SetDeleteProtection(lib, "", false)
+	if c := del(); c != 204 {
+		t.Fatalf("delete: %d", c)
+	}
+	if _, err := os.Stat(p); !os.IsNotExist(err) {
+		t.Fatal("Datei noch da")
 	}
 }

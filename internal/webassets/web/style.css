@@ -4679,3 +4679,6 @@ button.danger:hover { background: #991b1b; }
 .image-viewer .iv-next { right: 12px; }
 body.iv-open { overflow: hidden; }
 @media (max-width: 700px) { .image-viewer .iv-nav { width: 40px; height: 64px; font-size: 30px; } }
+
+/* Nur Bilder ausgewählt: Video-Aktionen ausblenden, es bleibt „Löschen". */
+.bulk-bar--images :is(#bulkFavorite, #bulkWatched, #bulkPlaylist, #bulkDownload, #bulkMove, #bulkMerge) { display: none; }

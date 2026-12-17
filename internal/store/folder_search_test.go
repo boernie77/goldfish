@@ -139,3 +139,27 @@ func TestGetMetadataBatch(t *testing.T) {
 		t.Fatal("unbekannte ID darf nicht auftauchen")
 	}
 }
+
+func TestSearchFoldersSeparatorsAccentsAndAlias(t *testing.T) {
+	s := newTestStore(t)
+	lib, err := s.CreateLibrary("Privat", t.TempDir(), model.KindPrivate)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{"X/Urlaub_2020.Se\u00f1or/a.jpg", "Extern/Strand/b.jpg"} {
+		if err := s.UpsertImage(&model.Image{LibraryID: lib, Path: "/x/" + rel, RelPath: rel, Title: rel}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := s.SearchFolders(lib, "", "senor urlaub", 50)
+	if err != nil || len(got) != 1 || got[0].Name != "X/Urlaub_2020.Se\u00f1or" {
+		t.Fatalf("unerwartet: %+v %v", got, err)
+	}
+	if err := s.SetFolderAlias(lib, "Extern", "Bilder"); err != nil {
+		t.Fatal(err)
+	}
+	got, err = s.SearchFolders(lib, "Bilder", "strand", 50)
+	if err != nil || len(got) != 1 || got[0].Name != "Bilder/Extern/Strand" {
+		t.Fatalf("Alias: %+v %v", got, err)
+	}
+}

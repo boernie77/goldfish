@@ -634,7 +634,7 @@ function folderDisplayTitle(f) {
   return segs[segs.length - 1] || (f && f.name) || "";
 }
 
-function renderFolderCard(f) {
+function renderFolderCard(f, opts = {}) {
   const el = document.createElement("article");
   // Poster-Format bei Movies/TV-Libs (Show-Poster), 16:9 bei Privat
   const activeLib = state.libraries.find(l => l.id == state.currentLibrary);
@@ -672,6 +672,8 @@ function renderFolderCard(f) {
   if (f.itemCount > 0 || !f.imageCount) countParts.push(`${f.itemCount} Video${f.itemCount === 1 ? "" : "s"}`);
   if (f.imageCount > 0) countParts.push(`${f.imageCount} Bild${f.imageCount === 1 ? "" : "er"}`);
   const countText = countParts.join(" · ");
+  // Suchtreffer können tief liegen: zeigen, in welchem Ordner.
+  if (opts.showParent && segs.length > 1) meta = `in ${segs.slice(0, -1).join(" / ")}`;
   const imgTag = imgUrl
     ? `<img class="thumb-img" loading="lazy" decoding="async" alt="" src="${imgUrl}">`
     : "";

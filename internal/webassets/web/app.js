@@ -67,6 +67,7 @@ const state = {
   selectionMode: false,     // Bulk-Auswahl aktiv
   selectedFolders: new Set(), // ausgewählte Ordner/Serien (nur fürs Verschieben)
   selection: new Set(),     // Set von item-IDs in der aktuellen Auswahl
+  selectedImages: new Map(), // ausgewählte Bilder (id → Bild), nur zum Löschen
   selectionAnchorId: null,  // letzte NICHT-Shift-angeklickte Kachel — Ausgangspunkt für Shift-Klick-Bereichsauswahl
   lastRenderedItems: [],    // Referenz auf zuletzt gerenderte Items (für „Alle auswählen")
   lastSearchRawItems: [],   // rohe (ungebündelte) exakte Suchtreffer — Dedup-Basis für den Fuzzy-"N weitere Treffer"-Button, siehe loadMoreFuzzySearchResults()
@@ -320,7 +321,7 @@ function currentInterlacedMode() {
 // ignoriert SQLite sie und fällt auf Default-Order zurück.
 function currentSortMode() {
   const v = $("#sortSelect").value || "title";
-  if (v === "favorites" || v === "nofavorites" || v === "unmatched" || v === "unconfirmed" || v === "duplicates" || v === "multiversion" || v === "suspicious" || v === "interlaced" || v === "simnames" || v === "shuffle") return "title";
+  if (v === "favorites" || v === "nofavorites" || v === "unmatched" || v === "unconfirmed" || v === "duplicates" || v === "multiversion" || v === "suspicious" || v === "interlaced" || v === "simnames" || v === "shuffle" || v === "imagecount") return "title";
   return v;
 }
 // Fisher-Yates Shuffle für client-seitige Zufalls-Sortierung — Server liefert
@@ -548,6 +549,8 @@ function setSelectionMode(on) {
   if (!on) {
     state.selection.clear();
     state.selectedFolders.clear();
+    state.selectedImages.clear();
+    state.imageAnchorId = null;
     state.selectionAnchorId = null;
     state.folderAnchorName = null;
     updateBulkBar();
@@ -557,6 +560,35 @@ function setSelectionMode(on) {
   } else {
     updateBulkBar();
   }
+}
+
+function setImageSelected(im, el, on) {
+  if (on) state.selectedImages.set(im.id, im);
+  else state.selectedImages.delete(im.id);
+  el.classList.toggle("selected", on);
+  const box = el.querySelector(".card-select");
+  if (box) box.textContent = on ? "✓" : "";
+}
+
+// Bild an-/abwählen; Shift-Klick wählt den Bereich in Kachelreihenfolge.
+function toggleImageSelection(im, el, ev, list) {
+  if (ev && ev.shiftKey && state.imageAnchorId != null) {
+    const cards = Array.from(document.querySelectorAll(".card.image-card:not(.alpha-hidden)"));
+    const ai = cards.findIndex(c => Number(c.dataset.imageId) === state.imageAnchorId);
+    const ti = cards.indexOf(el);
+    if (ai !== -1 && ti !== -1) {
+      const byId = new Map(list.map(x => [x.id, x]));
+      for (let i = Math.min(ai, ti); i <= Math.max(ai, ti); i++) {
+        const x = byId.get(Number(cards[i].dataset.imageId));
+        if (x) setImageSelected(x, cards[i], true);
+      }
+      updateBulkBar();
+      return;
+    }
+  }
+  setImageSelected(im, el, !state.selectedImages.has(im.id));
+  state.imageAnchorId = im.id;
+  updateBulkBar();
 }
 
 // toggleFolderSelection: ganze Ordner/Serien auswählen (nur "Verschieben" wertet
@@ -657,20 +689,30 @@ function updateBulkBar() {
   if (!state.selectionMode) { bar.classList.add("hidden"); return; }
   bar.classList.remove("hidden");
   // Gesamtgröße neben der Anzahl (User-Wunsch 2026-09-10) — Summe über
-  // sizeBytes der ausgewählten Items. Nutzt dieselbe Quelle wie die
-  // Bulk-Aktionen selbst (state.lastRenderedItems), daher konsistent mit
-  // dem, was z.B. Bulk-Download/-Löschen tatsächlich verarbeiten würden.
-  const totalBytes = selectedItems().reduce((sum, it) => sum + (it.sizeBytes || 0), 0);
-  const sizeLabel = totalBytes > 0 ? ` · ${fmtSize(totalBytes)}` : "";
-  const folderLabel = state.selectedFolders.size
-    ? `${state.selectedFolders.size} Ordner${state.selection.size ? " + " : ""}${state.selection.size ? state.selection.size + " Videos" : ""}`
-    : `${state.selection.size} ausgewählt${sizeLabel}`;
-  $("#bulkCount").textContent = state.selectedFolders.size ? `${folderLabel} ausgewählt` : folderLabel;
+  // sizeBytes der ausgewählten Videos und Bilder.
+  const images = Array.from(state.selectedImages.values());
+  const totalBytes = selectedItems().concat(images).reduce((sum, it) => sum + (it.sizeBytes || 0), 0);
+  const nFolders = state.selectedFolders.size;
+  const nVideos = state.selection.size;
+  const parts = [];
+  if (nFolders) parts.push(`${nFolders} Ordner`);
+  if (nVideos && (nFolders || images.length)) parts.push(`${nVideos} Video${nVideos === 1 ? "" : "s"}`);
+  if (images.length) parts.push(`${images.length} Bild${images.length === 1 ? "" : "er"}`);
+  const label = parts.length ? parts.join(" + ") : String(nVideos);
+  const sizeLabel = !nFolders && totalBytes > 0 ? ` · ${fmtSize(totalBytes)}` : "";
+  $("#bulkCount").textContent = `${label} ausgewählt${sizeLabel}`;
+  // Nur Bilder gewählt: alle Video-Aktionen ausblenden, es bleibt „Löschen".
+  bar.classList.toggle("bulk-bar--images", images.length > 0 && !nVideos && !nFolders);
 }
 
 function selectAllVisible() {
   for (const it of state.lastRenderedItems || []) {
     if (it && it.id) state.selection.add(it.id);
+  }
+  if (state.me && state.me.isAdmin) {
+    document.querySelectorAll(".card.image-card:not(.alpha-hidden)").forEach(el => {
+      if (el._image) setImageSelected(el._image, el, true);
+    });
   }
   // Alle Kacheln UND Musik-Listenzeilen visuell markieren (siehe
   // toggleSelection: gleicher gemeinsamer data-item-id-Selektor).
@@ -794,12 +836,23 @@ async function bulkMerge() {
 async function bulkDelete() {
   const ids = Array.from(state.selection);
   const folders = Array.from(state.selectedFolders);
-  if (!ids.length && !folders.length) return;
-  if (ids.length && !(await appConfirm(`${ids.length} Dateien endgültig löschen (inkl. Datei auf Disk)?`))) return;
+  const imageIds = Array.from(state.selectedImages.keys());
+  if (!ids.length && !folders.length && !imageIds.length) return;
+  if (ids.length || imageIds.length) {
+    const what = [];
+    if (ids.length) what.push(`${ids.length} Video${ids.length === 1 ? "" : "s"}`);
+    if (imageIds.length) what.push(`${imageIds.length} Bild${imageIds.length === 1 ? "" : "er"}`);
+    if (!(await appConfirm(`${what.join(" und ")} endgültig löschen (inkl. Datei auf Disk)?`))) return;
+  }
   let fails = 0;
   for (const id of ids) {
     try {
       await api(`/api/items/${id}?deleteFile=true`, { method: "DELETE" });
+    } catch { fails++; }
+  }
+  for (const id of imageIds) {
+    try {
+      await api(`/api/images/${id}`, { method: "DELETE" });
     } catch { fails++; }
   }
   if (folders.length) {
@@ -817,123 +870,7 @@ async function bulkDelete() {
       }
     } catch (e) { appAlert(`Ordner löschen fehlgeschlagen: ${e.message}`); }
   }
-  if (fails) appAlert(`${fails} von ${ids.length} fehlgeschlagen.`);
-  setSelectionMode(false);
-  loadItems();
-}
-
-async function bulkSetWatched() {
-  const ids = Array.from(state.selection);
-  if (!ids.length) return;
-  let fails = 0;
-  for (const id of ids) {
-    try {
-      await api(`/api/items/${id}/watched`, { method: "PUT", body: JSON.stringify({ watched: true }) });
-    } catch { fails++; }
-  }
-  if (fails) appAlert(`${fails} von ${ids.length} fehlgeschlagen.`);
-  setSelectionMode(false);
-  loadItems();
-}
-
-async function bulkAddToPlaylist() {
-  const ids = Array.from(state.selection);
-  if (!ids.length) return;
-  // Wiederverwendung des Detail-Dialogs: zeigt die Liste aller Playlists UND
-  // das Quick-Create-Formular, sodass auch aus der Bulk-Auswahl direkt eine
-  // neue Playlist mit den gewählten Videos erstellt werden kann.
-  await openAddToPlaylist({ itemIDs: ids });
-}
-
-async function bulkDownload() {
-  const items = selectedItems();
-  if (!items.length) return;
-  if (!(await appConfirm(`${items.length} Dateien herunterladen? Dein Browser blockiert evtl. mehrfache Downloads — bestätige die Nachfrage.`))) return;
-  // Zeitversetzt triggern, damit Browser nicht als Popup-Spam blockt
-  items.forEach((it, i) => {
-    setTimeout(() => {
-      const a = document.createElement("a");
-      a.href = `/api/download/${it.id}`;
-      a.download = "";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-    }, i * 400);
-  });
-}
-
-// Zusammenführen mehrerer Kacheln unter derselben TMDB-Zuordnung (User-
-// Anfrage 2026-09-07: "Ich dachte, das passiert bei mir automatisch" — der
-// automatische Merge (groupVariants im Grid) wirkt nur, wenn alle Dateien
-// bereits dieselbe metadata_id tragen. Wurden zwei Dateien desselben Films
-// unabhängig voneinander manuell zugeordnet (z. B. bei der Korrektur einer
-// Fehlzuordnung) und landeten dabei auf verschiedenen TMDB-Einträgen für
-// denselben Film (TMDB hat gelegentlich Doppel-/Fehleinträge), bleiben sie
-// als getrennte Kacheln stehen — genau das Muster bei "A Complete Unknown".
-// Nutzt den bereits vorhandenen, aber seit einer früheren UI-Aufräumrunde
-// nicht mehr verlinkten Server-Endpoint POST /api/items/merge (CLAUDE.md
-// "Merge-Duplikate" → "Manueller Bulk-Merge (API)").
-async function bulkMerge() {
-  const items = selectedItems();
-  if (items.length < 2) {
-    appAlert("Bitte mindestens 2 Kacheln auswählen, die zusammengeführt werden sollen.");
-    return;
-  }
-  // Bug gefixt 2026-09-07 (User-Report: nach dem Merge blieben trotzdem 2
-  // Kacheln stehen, eine davon weiterhin mit ×N-Badge): eine ausgewählte
-  // Kachel kann bereits mehrere Dateien bündeln (groupVariants() legt die
-  // Geschwister in `_variants` ab, `it.id` ist nur der Repräsentant). Wurden
-  // hier nur die Repräsentanten-IDs verschickt, bekam NUR die sichtbare
-  // Datei die neue gemeinsame Zuordnung — ihre bereits vorher korrekt
-  // gruppierten Geschwister blieben auf der ALTEN metadata_id hängen und
-  // wurden dadurch aus ihrer eigenen, bis dahin richtigen Gruppe
-  // herausgerissen. Jetzt werden alle `_variants`-IDs jeder Auswahl mit
-  // eingesammelt, nicht nur die des Repräsentanten.
-  const allIds = new Set();
-  for (const it of items) {
-    const variants = Array.isArray(it._variants) && it._variants.length ? it._variants : [it];
-    for (const v of variants) allIds.add(v.id);
-  }
-  const ids = Array.from(allIds);
-  if (!(await appConfirm(`${ids.length} Dateien (aus ${items.length} ausgewählten Kacheln) unter einer gemeinsamen Zuordnung zusammenführen? Der erste Eintrag mit TMDB-Zuordnung gewinnt, alle anderen übernehmen sie.`))) return;
-  try {
-    const res = await api("/api/items/merge", {
-      method: "POST",
-      body: JSON.stringify({ ids }),
-    });
-    showToast(`${res.merged} Dateien zusammengeführt`, { kind: "success" });
-  } catch (e) {
-    appAlert(`Zusammenführen fehlgeschlagen: ${e.message}`);
-    return;
-  }
-  setSelectionMode(false);
-  loadItems();
-}
-
-async function bulkDelete() {
-  const ids = Array.from(state.selection);
-  const folders = Array.from(state.selectedFolders);
-  if (!ids.length && !folders.length) return;
-  if (ids.length && !(await appConfirm(`${ids.length} Dateien endgültig löschen (inkl. Datei auf Disk)?`))) return;
-  let fails = 0;
-  for (const id of ids) {
-    try {
-      await api(`/api/items/${id}?deleteFile=true`, { method: "DELETE" });
-    } catch { fails++; }
-  }
-  if (folders.length) {
-    // Ausgewählte Ordner: nur die BILDER darin (inkl. Unterordner) werden gelöscht,
-    // Videos bleiben unangetastet.
-    if (await appConfirm(`Alle Bilder in ${folders.length} Ordner${folders.length === 1 ? "" : "n"} (inkl. Unterordner) endgültig von der Platte löschen? Videos bleiben erhalten.`)) {
-      try {
-        const r = await api(`/api/libraries/${state.currentLibrary}/images/delete-folders`, {
-          method: "POST", body: JSON.stringify({ folders }),
-        });
-        showToast(`${r.deleted} Bilder gelöscht${r.skipped ? `, ${r.skipped} durch Löschschutz übersprungen` : ""}${r.failed ? `, ${r.failed} fehlgeschlagen` : ""}`, { kind: r.failed ? "error" : "success" });
-      } catch (e) { appAlert(`Bilder löschen fehlgeschlagen: ${e.message}`); }
-    }
-  }
-  if (fails) appAlert(`${fails} von ${ids.length} fehlgeschlagen.`);
+  if (fails) appAlert(`${fails} von ${ids.length + imageIds.length} fehlgeschlagen.`);
   setSelectionMode(false);
   invalidateItemsCache();
   loadItems();

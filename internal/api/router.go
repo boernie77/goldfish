@@ -120,6 +120,7 @@ func (s *Server) Router() http.Handler {
 		r.Post("/libraries/{id}/images/delete-folders", requireAdmin(s.deleteImageFolders))
 		r.Get("/images/{id}/file", s.getImageFile)
 		r.Get("/images/{id}/thumb", s.getImageThumb)
+		r.Delete("/images/{id}", requireAdmin(s.deleteImage))
 		r.Put("/libraries/order", requireAdmin(s.setLibraryOrder))
 		r.Get("/libraries/{id}/stats", s.libraryStats)
 		r.Get("/libraries/{id}/stats-detail", s.libraryStatDetail)
@@ -445,7 +446,7 @@ const buildTag = "2026-05-02T10:00Z"
 // versioniert. **Bei JEDEM Deploy die Patch-Stelle um 1 erhöhen** (User-Vorgabe
 // 2026-08-31: "Server Version bei jedem deploy um x.x.1 erhöhen"). Wird im
 // /api/health ausgeliefert und im Zahnrad-Menü der Web-UI angezeigt.
-const appVersion = "1.7.2"
+const appVersion = "1.7.3"
 
 func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
 	resp := map[string]any{

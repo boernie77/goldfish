@@ -225,7 +225,8 @@ async function loadItemsBody() {
       const kindsAttr = opt.dataset.kinds;
       const kindAllowed = !kindsAttr || !kind || kindsAttr.split(",").includes(kind);
       const adminAllowed = !opt.dataset.adminOnly || isAdmin;
-      const allowed = kindAllowed && adminAllowed;
+      const imagesAllowed = !opt.dataset.imagesOnly || !!(lib0 && lib0.imagesEnabled);
+      const allowed = kindAllowed && adminAllowed && imagesAllowed;
       opt.hidden = !allowed;
       if (allowed && opt.value === sortSelect.value) selectedStillVisible = true;
     }
@@ -1656,7 +1657,9 @@ async function loadItemsBody() {
   }
   // „Hinzugefügt"/„Dateigröße" in Bilder-Bibliotheken: auch Ordner und Bilder
   // der sichtbaren Ebene danach sortieren (Ordner: jüngster Inhalt).
-  if (imagesLib && !searching) sortImagesLevel(folders, images, sort, effectiveSortDir());
+  const rawSort = $("#sortSelect").value;
+  if (imagesLib && rawSort === "imagecount") sortImagesLevel(folders, images, rawSort, effectiveSortDir());
+  else if (imagesLib && !searching) sortImagesLevel(folders, images, sort, effectiveSortDir());
   // Bei searching=true überschreibt appendSearchResultCards() diese
   // Zuweisung weiter unten mit den tatsächlich gerenderten (pro Bibliothek
   // gruppierten) Kacheln — siehe Bugfix-Kommentar dort (Bulk-Auswahl fand
@@ -1676,7 +1679,7 @@ async function loadItemsBody() {
   // DocumentFragment: alle Kacheln im Speicher aufbauen und in einem einzigen
   // Reflow in den DOM hängen (statt einzeln appendChild → Layout-Trashing).
   const frag = document.createDocumentFragment();
-  for (const f of folders) frag.appendChild(renderFolderCard(f));
+  for (const f of folders) frag.appendChild(renderFolderCard(f, { showParent: searching }));
   if (searching) {
     // Such-Treffer: Episoden pro Serie zu einer Sammelkachel bündeln
     // (User-Wunsch, wie in der App). term/libraryId/folder aktivieren
@@ -1796,6 +1799,8 @@ function sortImagesLevel(folders, images, sort, dir) {
   if (sort === "added") {
     if (Array.isArray(folders)) folders.sort((a, b) => sign * (t(a.addedAt) - t(b.addedAt)));
     images.sort((a, b) => sign * (t(a.addedAt) - t(b.addedAt)));
+  } else if (sort === "imagecount") {
+    if (Array.isArray(folders)) folders.sort((a, b) => sign * ((a.imageCount || 0) - (b.imageCount || 0)));
   } else if (sort === "size") {
     images.sort((a, b) => sign * ((a.sizeBytes || 0) - (b.sizeBytes || 0)));
   }

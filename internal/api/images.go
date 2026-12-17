@@ -86,7 +86,7 @@ func (s *Server) searchLibraryFolders(w http.ResponseWriter, r *http.Request) {
 	}
 	aliases, _ := s.Store.ListFolderAliases(id)
 	folder := store.ResolveAlias(aliases, strings.Trim(r.URL.Query().Get("folder"), "/"))
-	out, err := s.Store.SearchFolders(id, folder, r.URL.Query().Get("q"), 200)
+	out, err := s.Store.SearchFolders(id, folder, r.URL.Query().Get("q"), 1000)
 	if err != nil {
 		writeError(w, 500, err.Error())
 		return
@@ -171,6 +171,50 @@ func (s *Server) getImageThumb(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "image/jpeg")
 	w.Header().Set("Cache-Control", "private, max-age=86400")
 	http.ServeContent(w, r, "thumb.jpg", st.ModTime(), f)
+}
+
+// deleteImage: DELETE /api/images/{id} — Datei von der Platte, Vorschau und
+// DB-Zeile. Admin-only, Löschschutz gilt.
+func (s *Server) deleteImage(w http.ResponseWriter, r *http.Request) {
+	id, err := pathInt(r, "id")
+	if err != nil {
+		writeError(w, 400, "ungültige id")
+		return
+	}
+	im, err := s.Store.GetImage(id)
+	if err != nil {
+		writeError(w, 500, err.Error())
+		return
+	}
+	if im == nil {
+		writeError(w, 404, "nicht gefunden")
+		return
+	}
+	if !s.requireLibAccess(w, r, im.LibraryID) {
+		return
+	}
+	prot, _, err := s.Store.DeleteProtected(im.LibraryID, im.RelPath)
+	if err != nil {
+		writeError(w, 500, err.Error())
+		return
+	}
+	if prot {
+		writeError(w, 403, errDeleteProtected.Error())
+		return
+	}
+	if err := os.Remove(im.Path); err != nil && !os.IsNotExist(err) {
+		writeError(w, 500, err.Error())
+		return
+	}
+	_ = os.Remove(scanner.ImageThumbPath(filepath.Join(s.ConfigDir, "thumbs"), im.Path))
+	if err := s.Store.DeleteImage(im.ID); err != nil {
+		writeError(w, 500, err.Error())
+		return
+	}
+	if me := currentUser(r); me != nil {
+		_ = s.Store.LogActivity(me.ID, me.Username, "admin", "image_delete", fmt.Sprintf("%q (%s)", im.Title, im.RelPath), deviceLabel(r))
+	}
+	w.WriteHeader(204)
 }
 
 // mergeImageFolders hängt Ordner, in denen (auch tiefer) Bilder liegen, an die
