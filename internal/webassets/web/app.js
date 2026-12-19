@@ -2271,10 +2271,30 @@ function glassTextColor(hex) {
   // nachführen.
   const topbar = document.querySelector(".topbar");
   if (topbar) {
-    const syncTop = () => document.documentElement.style.setProperty("--topbar-h", topbar.offsetHeight + "px");
+    // Höhe nie schrumpfen lassen (User-Wunsch 2026-12-19): je Bibliothek sind
+    // andere Filter sichtbar, die Leiste wäre sonst mal ein-, mal zweizeilig
+    // und der Inhalt springt beim Wechsel. Wir merken die größte Höhe und
+    // setzen sie als min-height; bei Fensteränderung wird neu gemessen.
+    let maxTop = 0;
+    const syncTop = () => {
+      const h = topbar.offsetHeight;
+      if (h > maxTop) {
+        maxTop = h;
+        topbar.style.minHeight = h + "px";
+      }
+      document.documentElement.style.setProperty("--topbar-h", Math.max(h, maxTop) + "px");
+    };
+    const resetTop = () => {
+      maxTop = 0;
+      topbar.style.minHeight = "";
+      syncTop();
+    };
     syncTop();
     if (window.ResizeObserver) new ResizeObserver(syncTop).observe(topbar);
-    window.addEventListener("resize", syncTop);
+    let lastW = window.innerWidth;
+    window.addEventListener("resize", () => {
+      if (window.innerWidth !== lastW) { lastW = window.innerWidth; resetTop(); } else syncTop();
+    });
   }
   // Lib-Nav ist ebenfalls fixed (klebt unter der Topbar) → eigene Höhe
   // tracken, damit der Body-Padding-Top beide Höhen einrechnet und Inhalt

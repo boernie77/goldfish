@@ -1378,8 +1378,8 @@ body.selection-mode .track-row-select { display: flex; }
 }
 .thumb .pl-badge {
   position: absolute;
-  top: 66px;
-  left: 6px;
+  top: 6px;
+  right: 6px;
   width: 24px;
   height: 24px;
   display: flex;
@@ -1390,6 +1390,8 @@ body.selection-mode .track-row-select { display: flex; }
   border-radius: 50%;
   font-size: 15px;
 }
+/* Playlist-Zeichen sitzt oben rechts → Bewertung rückt daneben. */
+.thumb:has(.pl-badge) .rating { right: 36px; }
 .thumb .variant-badge {
   position: absolute;
   /* UNTER dem Rating (das bei top:6 sitzt + ~22px hoch ist), nicht
