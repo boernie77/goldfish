@@ -917,7 +917,7 @@ function renderCard(it, opts = {}) {
   // showReleaseDate serverseitig immer false).
   // Welches Datum (seit 1.6.24, Menü „Anzeige"): Aufnahme-/Erscheinungsdatum
   // aus den Datei-Tags (releasedAt) oder „Hinzugefügt am" (addedAt).
-  const dateAdded = state.tileDateKind === "added";
+  const dateAdded = ((itLib && state.tileDateKinds && state.tileDateKinds[itLib.id]) || state.tileDateKind) === "added";
   const released = (itLib && itLib.showReleaseDate === true) ? fmtDate(dateAdded ? it.addedAt : it.releasedAt) : "";
   const releasedTitle = dateAdded ? "Hinzugefügt am" : "Aufnahme-/Erscheinungsdatum";
   const rating = it.metadata && it.metadata.rating

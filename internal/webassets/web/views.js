@@ -582,14 +582,28 @@ function openDisplayPrefsDialog() {
   }
 
   // Datum auf Privat-Kacheln: Erscheinungs- oder Hinzugefügt-Datum (seit 1.6.24).
-  const dateSel = $("#displayPrefsDateKind");
-  if (dateSel) {
-    dateSel.value = state.tileDateKind === "added" ? "added" : "released";
-    dateSel.onchange = () => {
-      state.tileDateKind = dateSel.value === "added" ? "added" : "released";
-      try { localStorage.setItem("tileDateKind", state.tileDateKind); } catch {}
-      loadItems();
-    };
+  const dateBox = $("#displayPrefsDateKinds");
+  if (dateBox) {
+    dateBox.innerHTML = "";
+    const libs = (state.libraries || []).filter(l => l.kind === "private");
+    for (const lib of libs) {
+      const row = document.createElement("label");
+      row.className = "switch-row";
+      const span = document.createElement("span");
+      span.textContent = "Datum auf Kacheln: " + lib.name + (lib.showReleaseDate ? "" : " (Datum aus)");
+      const sel = document.createElement("select");
+      for (const [v, t] of [["released", "Aufnahme-/Erscheinungsdatum"], ["added", "Hinzugefügt am"]]) {
+        const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o);
+      }
+      sel.value = ((state.tileDateKinds || {})[lib.id] || state.tileDateKind) === "added" ? "added" : "released";
+      sel.onchange = () => {
+        state.tileDateKinds = Object.assign({}, state.tileDateKinds, { [lib.id]: sel.value });
+        try { localStorage.setItem("tileDateKinds", JSON.stringify(state.tileDateKinds)); } catch {}
+        loadItems();
+      };
+      row.append(span, sel);
+      dateBox.appendChild(row);
+    }
   }
 
   if (!dlg.open) dlg.showModal();

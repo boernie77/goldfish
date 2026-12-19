@@ -42,6 +42,8 @@ const state = {
   showBitrateMovies: (() => { try { return localStorage.getItem("showBitrateMovies") === "1"; } catch { return false; } })(),
   showBitrateTv: (() => { try { return localStorage.getItem("showBitrateTv") === "1"; } catch { return false; } })(),
   // Datum auf Privat-Kacheln (seit 1.6.24): "released" (Default) oder "added".
+  // Pro Privatbibliothek ({libId: "released"|"added"}); Fallback tileDateKind.
+  tileDateKinds: (() => { try { return JSON.parse(localStorage.getItem("tileDateKinds") || "{}") || {}; } catch { return {}; } })(),
   tileDateKind: (() => { try { return localStorage.getItem("tileDateKind") === "added" ? "added" : "released"; } catch { return "released"; } })(),
   showBitratePrivate: (() => { try { return localStorage.getItem("showBitratePrivate") === "1"; } catch { return false; } })(),
   // Oberflächen-Stil (Topbar/Bibliotheks-Leiste/Hintergrund) + Player-Steuerleiste,
