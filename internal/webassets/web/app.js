@@ -1473,9 +1473,12 @@ function visibleOrderedLibraries() {
 }
 
 function renderLibNav() {
-  const nav = $("#libNav");
-  if (!nav) return;
-  nav.innerHTML = "";
+  const host = $("#libNav");
+  if (!host) return;
+  // Der Breadcrumb (#breadcrumb) lebt seit 1.7.x IN der Lib-Nav (eine Zeile,
+  // kein Springen des Inhalts). Er darf beim Neuaufbau nicht verloren gehen.
+  const bcEl = $("#breadcrumb");
+  const nav = document.createDocumentFragment();
 
   // `html` = true fuer die reinen Icon-Buttons (Sammlungen/Playlists): deren
   // Markup enthaelt ein SVG bzw. soll ohne Beschriftung auskommen. Der
@@ -1507,6 +1510,7 @@ function renderLibNav() {
   nav.appendChild(sep());
   nav.appendChild(make("📚", !!state.collectionsView, goCollectionsView, "Sammlungen", true));
   nav.appendChild(make(ICON_PLAYLIST_SVG, !!(state.playlistsView || state.currentPlaylist), goPlaylistsView, "Playlists", true));
+  if (bcEl) host.replaceChildren(nav, bcEl); else host.replaceChildren(nav);
 }
 
 // navKey: stabiler String, der den aktuellen Grid-Kontext beschreibt.

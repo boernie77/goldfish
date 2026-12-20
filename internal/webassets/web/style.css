@@ -204,6 +204,20 @@ button.primary:hover { background: var(--accent-hover); }
   margin: 0 4px;
   flex-shrink: 0;
 }
+/* Breadcrumb sitzt in der Lib-Nav (eine Zeile): kein eigener Balken mehr. */
+.lib-nav > .breadcrumb {
+  position: static;
+  z-index: auto;
+  flex: 1 1 auto;
+  min-width: 0;
+  background: none;
+  border: 0;
+  padding: 0 0 0 8px;
+  font-size: 15px;
+  gap: 8px;
+}
+.lib-nav > .breadcrumb:empty { display: none; }
+.lib-nav > .breadcrumb .toolbar { white-space: nowrap; }
 .hidden-select { display: none !important; }
 
 /* ---- Oberflächen-Stil "Glass" (Zahnrad-Menü → Anzeige, User-Wunsch
@@ -4263,6 +4277,8 @@ button.danger:hover { background: #991b1b; }
     flex-wrap: wrap;
     gap: 6px;
   }
+  .lib-nav > .breadcrumb { flex: 0 0 auto; flex-wrap: nowrap; padding: 0 0 0 6px; font-size: 14px; }
+  .lib-nav > .breadcrumb .toolbar { flex-basis: auto; margin: 0 0 0 auto; }
   .breadcrumb .back-btn {
     width: 28px;
     height: 28px;
