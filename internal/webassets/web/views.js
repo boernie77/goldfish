@@ -1830,10 +1830,7 @@ function renderBreadcrumb(opts) {
   const libName = lib ? lib.name : "Bibliothek";
 
   if (state.currentFolder === null) {
-    const cur = document.createElement("span");
-    cur.className = "current";
-    cur.textContent = `${libIcon(lib)} ${libName}`;
-    bc.appendChild(cur);
+    // Bibliotheksname entfällt: die aktive Lib ist in der Lib-Nav hervorgehoben.
     const count = document.createElement("span");
     count.className = "count";
     count.id = "bc-count";
