@@ -167,7 +167,7 @@ button.primary:hover { background: var(--accent-hover); }
   z-index: 9;
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: center;
   gap: 6px;
   padding: 8px 16px;
@@ -216,7 +216,6 @@ button.primary:hover { background: var(--accent-hover); }
   font-size: 15px;
   gap: 8px;
 }
-.lib-nav > .breadcrumb:empty { display: none; }
 .lib-nav > .breadcrumb .toolbar { white-space: nowrap; }
 .hidden-select { display: none !important; }
 
