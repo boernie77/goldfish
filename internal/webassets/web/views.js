@@ -1501,10 +1501,7 @@ function renderBreadcrumb(opts) {
   }
 
   if (opts.homeRoot) {
-    const cur = document.createElement("span");
-    cur.className = "current";
-    cur.textContent = "🏠 Startseite";
-    bc.appendChild(cur);
+    // Titel „Startseite" entfällt: steht schon hervorgehoben in der Lib-Nav.
     // Bugfix 2026-08-22 (User: "am Server wird auch nicht die Anzahl der Treffer
     // angezeigt"): der homeRoot-Zweig hier gab `opts.searchCount` (von grid.js bei der
     // library-übergreifenden Startseiten-Suche schon korrekt mitgeschickt) bisher nie
