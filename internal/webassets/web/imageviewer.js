@@ -69,7 +69,6 @@ function ensureImageViewer() {
   el.querySelector(".iv-next").addEventListener("click", () => stepImageViewer(1));
   el.querySelector(".iv-play").addEventListener("click", toggleImageSlideshow);
   // Klick auf den leeren Hintergrund schließt, Klick auf das Bild nicht.
-  el.addEventListener("click", (e) => { if (e.target === el) closeImageViewer(); });
   el.querySelector(".iv-zoom-in").addEventListener("click", () => ivZoomBy(1.5));
   el.querySelector(".iv-zoom-out").addEventListener("click", () => ivZoomBy(1 / 1.5));
   el.querySelector(".iv-zoom-1").addEventListener("click", ivToggleActualSize);
@@ -131,8 +130,19 @@ function bindImageViewerGestures(el) {
   const dist = () => { const [a, b] = [...ptrs.values()]; return Math.hypot(a.x - b.x, a.y - b.y) || 1; };
   const mid = () => { const [a, b] = [...ptrs.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
 
+  // Klick auf den leeren Hintergrund schließt, Klick auf das Bild nicht. Wegen
+  // setPointerCapture landet jeder Klick nach dem Ziehen mit target === el —
+  // darum zählt nur, wo das pointerdown stattfand, und ein Ziehen schließt nie.
+  let downOnBg = false, movedSinceDown = false;
+  el.addEventListener("click", (e) => {
+    if (e.target === el && downOnBg && !movedSinceDown) closeImageViewer();
+    downOnBg = false;
+  });
+
   el.addEventListener("pointerdown", (e) => {
     if (onControl(e)) return;
+    downOnBg = e.target === el;
+    movedSinceDown = false;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { el.setPointerCapture(e.pointerId); } catch {}
     if (ptrs.size === 2) { const m = mid(); pinch = { d: dist(), mx: m.x, my: m.y }; drag = null; }
@@ -147,7 +157,7 @@ function bindImageViewerGestures(el) {
       ivZoomAt(imageViewerState.z.s * (d / pinch.d), pinch.mx, pinch.my, m.x, m.y);
       pinch = { d, mx: m.x, my: m.y };
     } else if (drag && ptrs.size === 1) {
-      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) drag.moved = true;
+      if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 6) { drag.moved = true; movedSinceDown = true; }
       const z = imageViewerState.z;
       if (z.s > 1.001) {
         z.x += e.clientX - drag.px; z.y += e.clientY - drag.py;
