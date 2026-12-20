@@ -61,7 +61,7 @@ function ensureImageViewer() {
       <button type="button" class="iv-btn iv-close" title="Schließen (Esc)">✕</button>
     </div>
     <button type="button" class="iv-nav iv-prev" title="Zurück (←)">‹</button>
-    <img class="iv-img" alt="">
+    <img class="iv-img" alt="" draggable="false">
     <button type="button" class="iv-nav iv-next" title="Weiter (→)">›</button>`;
   document.body.appendChild(el);
   el.querySelector(".iv-close").addEventListener("click", closeImageViewer);
@@ -139,8 +139,14 @@ function bindImageViewerGestures(el) {
     downOnBg = false;
   });
 
+  // Natives Bild-Ziehen (Firefox/Safari) bricht sonst die Pointer-Ereignisse ab
+  // (pointercancel) — dann ließe sich das Bild nicht verschieben.
+  el.addEventListener("dragstart", (e) => e.preventDefault());
+  el.addEventListener("selectstart", (e) => { if (!onControl(e)) e.preventDefault(); });
+
   el.addEventListener("pointerdown", (e) => {
     if (onControl(e)) return;
+    if (e.pointerType === "mouse" && e.button === 0) e.preventDefault();
     downOnBg = e.target === el;
     movedSinceDown = false;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
