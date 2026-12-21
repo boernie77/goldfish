@@ -203,7 +203,9 @@ func (w *Worker) runOnce(ctx context.Context) {
 	runCtx, cancel := context.WithCancel(ctx)
 	w.running = true
 	w.cancelFn = cancel
-	w.status = Status{Running: true, StartedAt: time.Now()}
+	// Running wird erst gemeldet, wenn es wirklich etwas zu tun gibt — sonst
+	// blitzt im UI alle 2 Minuten „Trickplay: 0/0 verarbeitet" auf.
+	w.status = Status{StartedAt: time.Now()}
 	w.mu.Unlock()
 
 	// Orphan-Cleanup: Items mit Trickplay-Status, deren Folder (mehr) nicht
@@ -222,6 +224,7 @@ func (w *Worker) runOnce(ctx context.Context) {
 	}
 	w.mu.Lock()
 	w.status.Total = len(items)
+	w.status.Running = len(items) > 0
 	w.mu.Unlock()
 
 	defer func() {

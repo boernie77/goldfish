@@ -372,7 +372,7 @@ function renderTrickplayWorkerStatus(st) {
 async function checkTrickplayWorker() {
   try {
     const st = await api("/api/trickplay/status");
-    if (st.running) {
+    if (st.running && st.total > 0) {
       renderTrickplayWorkerStatus(st);
       pollTrickplayWorker();
     }
