@@ -2038,7 +2038,7 @@ function renderTrickplayStatusInto(el, data) {
 async function startTrickplayPoll(libId, folder) {
   if (state.trickplayPoll) clearInterval(state.trickplayPoll);
   // library-level: currentFolder === null ↔ folder === ""
-  state.trickplayPoll = setInterval(async () => {
+  state.trickplayPoll = pollEvery(async () => {
     const sameFolder = (folder === "" && state.currentFolder === null)
                     || state.currentFolder === folder;
     if (!sameFolder || state.currentLibrary != libId) {

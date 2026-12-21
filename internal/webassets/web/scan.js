@@ -295,7 +295,7 @@ function pollScan() {
   `;
   bar.classList.remove("hidden");
 
-  state.scanPoll = setInterval(async () => {
+  state.scanPoll = pollEvery(async () => {
     try {
       const st = await api("/api/scan/status");
       renderScanStatus(st);
@@ -336,7 +336,7 @@ function pollTrickplayWorker() {
   if (state.trickplayWorkerPoll) return;
   const bar = $("#trickplayStatus");
   bar.classList.remove("hidden");
-  state.trickplayWorkerPoll = setInterval(async () => {
+  state.trickplayWorkerPoll = pollEvery(async () => {
     try {
       const st = await api("/api/trickplay/status");
       renderTrickplayWorkerStatus(st);

@@ -179,7 +179,7 @@ function applyStartBufferGate(vjs) {
   let serverAhead = 0;
   let lastServerFetch = 0;
 
-  state.startBufferTimer = setInterval(async () => {
+  state.startBufferTimer = pollEvery(async () => {
     if (!gateActive) return;
     if (!state.vjs || (state.vjs.isDisposed && state.vjs.isDisposed())) {
       gateActive = false;
@@ -548,7 +548,7 @@ function startBufferDisplay(item, mode, profile, audioIdx) {
   poll();
   // Timer alle 1s: in Transcode-Mode zieht das Server-Progress nach, sonst
   // reine Buffer-Anzeige. 1s fühlt sich bei Mouse-Move responsiver an als 2s.
-  state.transcodePollTimer = setInterval(poll, 1000);
+  state.transcodePollTimer = pollEvery(poll, 1000);
 }
 
 // Rückwärtskompatibler Alias, falls noch jemand die alte Funktion ruft.

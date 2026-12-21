@@ -1162,3 +1162,10 @@ läuft in `boot()` und schreibt eine wartende Anfrage orange in die Menüzeile
 - Sortierung `imagecount` (`data-images-only`): sortiert die sichtbaren Ordner (bzw. Suchtreffer) nach Bildzahl inkl. Unterordner; der Server bekommt `title`.
 - Bildauswahl: `state.selectedImages` (Map), nur Admin, `DELETE /api/images/{id}` mit Löschschutz. Nur Bilder gewählt → Klasse `.bulk-bar--images`. Apps haben das nicht.
 - ⚠ app.js hatte von 1.6.17 bis 1.7.2 doppelte `bulk*`-Funktionen; die alte Zweitkopie gewann (Ordner löschen entfernte nur Bilder). Prüfen: `grep -oE "^(async )?function \w+" app.js | sort | uniq -d`.
+
+## Status-Polling: `pollEvery` statt `setInterval` (1.7.13)
+
+Wiederkehrende Server-Abfragen laufen über `pollEvery(fn, ms)` (`helpers.js`): Ein Takt
+entfällt, solange die vorige Anfrage noch offen ist. Mit `setInterval` stapelten sich bei
+langsamem Server (Antworten > 50 s) die Anfragen. `fn` muss ein Promise liefern, das erst
+nach der Antwort erfüllt ist; beendet wird weiter mit `clearInterval`.

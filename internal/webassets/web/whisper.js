@@ -94,14 +94,14 @@ const whisperLastKnownJobs = {}; // itemId+lang → status
 
 function startWhisperGlobalPoll() {
   if (whisperGlobalPollTimer) return;
-  whisperGlobalPollTimer = setInterval(tickWhisperPoll, 5000);
+  whisperGlobalPollTimer = pollEvery(tickWhisperPoll, 5000);
 }
 
 async function tickWhisperPoll() {
   try {
     const st = await api("/api/whisper/status");
     updateWhisperStatusBar(st);
-    checkWhisperJobCompletions();
+    await checkWhisperJobCompletions();
   } catch (e) { /* ignore */ }
 }
 
@@ -249,7 +249,7 @@ async function doWhisperDownload() {
       body: JSON.stringify({ model }),
     });
     // Polling
-    const poll = setInterval(async () => {
+    const poll = pollEvery(async () => {
       try {
         const st = await api("/api/whisper/download-status");
         if (st.error) {
@@ -426,7 +426,7 @@ async function refreshSubGenPopover(item) {
 
 function startSubGenPolling(item) {
   if (subGenPollTimer) return; // läuft bereits
-  subGenPollTimer = setInterval(async () => {
+  subGenPollTimer = pollEvery(async () => {
     // Wenn Dialog geschlossen ist, aufhören
     if (!$("#detailDialog").open) {
       stopSubGenPolling();
@@ -434,7 +434,7 @@ function startSubGenPolling(item) {
     }
     const jobs = await api(`/api/items/${item.id}/subtitle-jobs`).catch(() => []);
     const active = (jobs || []).some(j => j.status === "pending" || j.status === "running");
-    refreshSubGenPopover(item);
+    await refreshSubGenPopover(item);
     if (!active) stopSubGenPolling();
   }, 5000);
 }

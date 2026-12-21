@@ -47,7 +47,7 @@ async function runRefreshAllMetadata() {
 // Bulk-Refresh-Fortschritt. Endet wenn der Server `running=false` meldet.
 function pollRefreshAllStatus() {
   if (state.refreshAllPoll) return;
-  state.refreshAllPoll = setInterval(async () => {
+  state.refreshAllPoll = pollEvery(async () => {
     try {
       const st = await api("/api/enrich/refresh-all-status");
       if (st.running) {

@@ -29,10 +29,9 @@ function openOCRSubDialog() {
   Promise.resolve().then(refreshOCRSubJobTab).catch(e => console.error("ocrsub jobs:", e));
   // Solange der Dialog offen ist, Status alle 5 s aktualisieren.
   clearInterval(state._ocrSubPoll);
-  state._ocrSubPoll = setInterval(() => {
+  state._ocrSubPoll = pollEvery(async () => {
     if (!dlg.open) { clearInterval(state._ocrSubPoll); return; }
-    refreshOCRSubStatus().catch(() => {});
-    refreshOCRSubJobTab().catch(() => {});
+    await Promise.allSettled([refreshOCRSubStatus(), refreshOCRSubJobTab()]);
   }, 5000);
 }
 

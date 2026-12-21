@@ -204,3 +204,16 @@ function escapeHTML(s) {
     { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
   ));
 }
+
+// pollEvery wie setInterval, lässt aber Takte aus, solange der vorige Aufruf
+// noch läuft. Bei langsamem Server stapelten sich sonst die Status-Anfragen
+// (alle paar Sekunden eine neue) und bremsten ihn zusätzlich. Beenden wie
+// gewohnt mit clearInterval(). fn muss ein Promise auf die Anfrage liefern.
+function pollEvery(fn, ms) {
+  let busy = false;
+  return setInterval(async () => {
+    if (busy) return;
+    busy = true;
+    try { await fn(); } finally { busy = false; }
+  }, ms);
+}

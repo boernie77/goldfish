@@ -2332,8 +2332,8 @@ function glassTextColor(hex) {
   if (state.me && state.me.isAdmin) {
     checkScanActive();
     checkTrickplayWorker();
-    setInterval(checkScanActive, 30000);
-    setInterval(checkTrickplayWorker, 30000);
+    pollEvery(checkScanActive, 30000);
+    pollEvery(checkTrickplayWorker, 30000);
     // Falls der Admin die Seite während eines laufenden Bulk-Refresh neu
     // lädt, direkt Status pollen, damit der Fortschritts-Toast wieder
     // erscheint.
