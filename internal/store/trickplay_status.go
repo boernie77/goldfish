@@ -162,15 +162,18 @@ func (s *Store) FolderTrickplayStatus(libraryID int64, folder string) (Trickplay
 	var st TrickplayStatus
 	var rows *sql.Rows
 	var err error
+	// Die Datenbank zählt selbst (GROUP BY auf dem covering index) statt jede
+	// Zeile einzeln nach Go zu holen: bei ~38.000 Items brauchte die Zeilenschleife
+	// mit dem Pure-Go-SQLite-Treiber ~2 s pro Aufruf (Vorfall 2026-12-23).
 	if folder == "" {
 		// Library-weit: alle Items der Bibliothek
 		rows, err = s.db.Query(
-			`SELECT COALESCE(trickplay_status, '') FROM items WHERE library_id = ?`,
+			`SELECT COALESCE(trickplay_status, '') AS st, COUNT(*) FROM items WHERE library_id = ? GROUP BY st`,
 			libraryID)
 	} else {
 		rows, err = s.db.Query(
-			`SELECT COALESCE(trickplay_status, '') FROM items
-			 WHERE library_id = ? AND rel_path LIKE ? ESCAPE '\'`,
+			`SELECT COALESCE(trickplay_status, '') AS st, COUNT(*) FROM items
+			 WHERE library_id = ? AND rel_path LIKE ? ESCAPE '\' GROUP BY st`,
 			libraryID, escapeLike(folder)+"/%")
 	}
 	if err != nil {
@@ -179,17 +182,18 @@ func (s *Store) FolderTrickplayStatus(libraryID int64, folder string) (Trickplay
 	defer func() { _ = rows.Close() }()
 	for rows.Next() {
 		var status string
-		if err := rows.Scan(&status); err != nil {
+		var n int
+		if err := rows.Scan(&status, &n); err != nil {
 			return st, err
 		}
-		st.Total++
+		st.Total += n
 		switch status {
 		case "done":
-			st.Done++
+			st.Done += n
 		case "pending":
-			st.Pending++
+			st.Pending += n
 		case "failed":
-			st.Failed++
+			st.Failed += n
 		}
 	}
 	return st, rows.Err()
