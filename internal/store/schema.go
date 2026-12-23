@@ -909,6 +909,14 @@ func (s *Store) migrate() error {
 		`CREATE INDEX IF NOT EXISTS user_watch_links_a_idx ON user_watch_links(user_a_id, status)`,
 		`CREATE INDEX IF NOT EXISTS user_watch_links_b_idx ON user_watch_links(user_b_id, status)`,
 		`CREATE INDEX IF NOT EXISTS items_music_album_idx ON items(music_album_id)`,
+		// Trickplay-Status-Zählungen (/api/health, /api/trickplay/status,
+		// /api/libraries/{id}/trickplay/status) lasen vorher bei JEDEM Aufruf die
+		// komplette items-Tabelle (~38.000 breite Zeilen). Mit kaltem Cache auf
+		// langsamem Datenträger dauerte das Sekunden bis Minuten und blockierte
+		// den Server (Vorfall 2026-12-23). Beide Indizes sind „covering“:
+		// die Abfragen lesen nur noch den schmalen Index.
+		`CREATE INDEX IF NOT EXISTS items_trickplay_idx ON items(trickplay_status)`,
+		`CREATE INDEX IF NOT EXISTS items_lib_rel_tp_idx ON items(library_id, rel_path, trickplay_status)`,
 	}
 	// Backfill: Für jede existierende Library wird ihr "path" in library_paths gespiegelt
 	// (falls noch nicht vorhanden). So funktionieren bestehende Bibliotheken out-of-the-box.
