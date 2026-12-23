@@ -76,13 +76,16 @@ Die OIDC-Anbindung an Authentik ist deployt, getestet und im Browser wie in den 
   `auth.go`, `oidc_subject` im User-Schema, der `#ssoBtn`-Block in `login.html`.
 - Live-Test: `curl -i https://goldfish.<your-domain>/api/auth/oidc/login` → erwartet **302**.
 
-## Daten: Volume nicht anfassen
+## Daten: liegen seit 2026-12-24 auf der NVMe — nicht anfassen
 
-Das Volume ist als `external: true, name: videoplayer_videoplayer_config` deklariert. Der echte
-Datenbestand (User-DB, Poster, Trickplay-Cache) liegt dort. **Wer das Compose neu schreibt und das
-`external`-Mapping vergisst, mountet ein leeres Volume** — die Daten sind dann nicht weg, aber
-nicht gemountet. Migrationen sind additiv und idempotent (`ALTER TABLE ADD COLUMN` via `addCol`,
-Indizes **nach** den ALTERs).
+Der Live-Stack 37 mountet **`/mnt/cache/appdata/goldfish:/config`** (NVMe, ~19 GB: DB, Poster,
+Trickplay, Whisper-Modelle). Vorher lag alles im Docker-Volume `videoplayer_videoplayer_config`
+(in `docker.img`, kalt nur ~40–60 MB/s → Hänger). Das **alte Volume existiert noch unverändert
+als Rückfall** (Stand 2026-12-24, Datenstand von 00:30 Uhr) und kann nach einigen Tagen Betrieb
+gelöscht werden. Wer den Stack neu schreibt, muss diesen Bind-Mount behalten — sonst startet
+Goldfish mit leerer DB. Der CI-Redeploy liest die Stack-Datei 1:1 aus Portainer und behält ihn.
+Das `docker-compose.yml` im Repo (`./config`) ist nur die generische Vorlage. Migrationen sind
+additiv und idempotent (`ALTER TABLE ADD COLUMN` via `addCol`, Indizes **nach** den ALTERs).
 
 ## Stabilitätsgrenze: gleichzeitige Transcodes
 
