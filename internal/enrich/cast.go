@@ -2,6 +2,7 @@ package enrich
 
 import (
 	"context"
+	"errors"
 	"crypto/sha1"
 	"encoding/hex"
 	"log"
@@ -26,6 +27,7 @@ func (w *Worker) fetchMovieCast(ctx context.Context, metaID, tmdbMovieID int64) 
 	entries, err := w.client.GetMovieCredits(ctx, tmdbMovieID)
 	if err != nil {
 		log.Printf("[enrich] movie-cast %d: %v", tmdbMovieID, err)
+		w.markCastGone(metaID, err)
 		return
 	}
 	w.storeCast(ctx, metaID, "main", entries, mainCastLimit)
@@ -40,6 +42,7 @@ func (w *Worker) fetchShowCast(ctx context.Context, metaID, tmdbShowID int64) {
 	entries, err := w.client.GetTVCredits(ctx, tmdbShowID)
 	if err != nil {
 		log.Printf("[enrich] tv-cast %d: %v", tmdbShowID, err)
+		w.markCastGone(metaID, err)
 		return
 	}
 	w.storeCast(ctx, metaID, "main", entries, mainCastLimit)
@@ -55,11 +58,21 @@ func (w *Worker) fetchEpisodeGuests(ctx context.Context, metaID, tmdbShowID int6
 	_, guests, err := w.client.GetEpisodeCredits(ctx, tmdbShowID, season, episode)
 	if err != nil {
 		log.Printf("[enrich] episode-guests %d s%de%d: %v", tmdbShowID, season, episode, err)
+		w.markCastGone(metaID, err)
 		return
 	}
 	// Gäste haben kein hartes Limit — meist wenige, aber manchmal viele bei großen Episoden
 	w.storeCast(ctx, metaID, "guest", guests, 30)
 	_ = w.store.MarkMetadataCastFetched(metaID)
+}
+
+// markCastGone markiert Metadata als „Cast geprüft“, wenn TMDB sie endgültig
+// nicht kennt (404). Sonst fragte der Backfill dieselben Einträge bei jedem Lauf
+// (alle 5 Min) wieder an — tausende nutzlose Abrufe und Schreibzugriffe.
+func (w *Worker) markCastGone(metaID int64, err error) {
+	if errors.Is(err, tmdb.ErrNotFound) {
+		_ = w.store.MarkMetadataCastFetched(metaID)
+	}
 }
 
 // storeCast: Personen upsert, dann Cast-Relation ersetzen. Lädt parallel die Profilbilder.

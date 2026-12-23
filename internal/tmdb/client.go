@@ -172,10 +172,19 @@ func (c *Client) get(ctx context.Context, path string, params url.Values, out an
 	}
 	if resp.StatusCode >= 400 {
 		body, _ := io.ReadAll(io.LimitReader(resp.Body, 2048))
-		return fmt.Errorf("TMDB %s %s: %s", req.Method, path, strings.TrimSpace(string(body)))
+		err := fmt.Errorf("TMDB %s %s: %s", req.Method, path, strings.TrimSpace(string(body)))
+		if resp.StatusCode == 404 {
+			// Dauerhaft „nicht gefunden“: Aufrufer können das als endgültig behandeln
+			// und müssen nicht bei jedem Lauf erneut fragen.
+			return fmt.Errorf("%w: %v", ErrNotFound, err)
+		}
+		return err
 	}
 	return json.NewDecoder(resp.Body).Decode(out)
 }
+
+// ErrNotFound: TMDB antwortet mit 404 (Ressource existiert nicht).
+var ErrNotFound = errors.New("TMDB: nicht gefunden")
 
 // --- Modelle ---
 
