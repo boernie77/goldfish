@@ -217,6 +217,11 @@ button.primary:hover { background: var(--accent-hover); }
   gap: 8px;
 }
 .lib-nav > .breadcrumb .toolbar { white-space: nowrap; }
+/* Pfad + Zähler mittig im freien Platz, abgesetzt von den Bibliotheks-Buttons
+   (User-Wunsch 2026-12-24). Mit Toolbar teilen sich die beiden auto-Ränder
+   den Rest, die Toolbar bleibt rechts. */
+.lib-nav > .breadcrumb { justify-content: center; padding-left: 32px; }
+.lib-nav > .breadcrumb:has(.toolbar) > :first-child { margin-left: auto; }
 .hidden-select { display: none !important; }
 
 /* ---- Oberflächen-Stil "Glass" (Zahnrad-Menü → Anzeige, User-Wunsch
