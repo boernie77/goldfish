@@ -2655,10 +2655,17 @@ details.hint p { margin: 6px 0; }
 
 /* Kompaktes Auflösungs-Dropdown mit Mehrfach-Auswahl (Checkboxen im Popup) */
 .res-dropdown { position: relative; display: inline-block; }
+#genreDropdownBtn { padding: 6px 10px; font-size: 13px; line-height: normal; text-transform: none; letter-spacing: normal; }
+/* Größe 1:1 wie die <select>-Felder daneben (.field-label select: 13px,
+   Innenabstand 6px 10px aus der globalen input/select/button-Regel) — vorher
+   12px/4px 10px, dadurch sichtbar kleiner als Sortierung/Gesehen/Bewertung. */
 #resDropdownBtn {
-  padding: 4px 10px;
-  font-size: 12px;
-  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 13px;
+  line-height: normal;
+  text-transform: none;
+  letter-spacing: normal;
+  border-radius: 6px;
   background: var(--bg-2);
   border: 1px solid var(--border);
   color: var(--text);
@@ -4339,7 +4346,7 @@ button.danger:hover { background: #991b1b; }
   .bulk-bar button { flex-shrink: 0; padding: 6px 8px; font-size: 12px; }
 
   /* Resolution-Dropdown im engen Topbar-Kontext */
-  .res-dropdown #resDropdownBtn { padding: 4px 8px; font-size: 12px; }
+  .res-dropdown #resDropdownBtn, .res-dropdown #genreDropdownBtn { padding: 4px 6px; font-size: 12px; } /* = .field-label select mobil */
   .res-panel { right: 0; left: auto; }
 }
 
