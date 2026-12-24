@@ -2322,6 +2322,7 @@ function glassTextColor(hex) {
   state.currentLibrary = null;
   state.currentPlaylist = null;
   $("#librarySelect").value = "";
+  NavHistory.start();
   loadItems();
   // Scan-/Trickplay-Status sind admin-only (Server verlangt seit dem Fix
   // unten requireAdmin) — für Non-Admins gar nicht erst pollen. Vorher

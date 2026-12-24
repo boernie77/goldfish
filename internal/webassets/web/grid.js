@@ -56,11 +56,13 @@ async function loadItems() {
     if (banner) banner.classList.add("hidden");
   }
   state.lastNavKey = targetKey;
+  NavHistory.record();
   try {
     return await loadItemsBody();
   } finally {
     // Nach jedem Render den Alpha-Filter erneut anwenden (DOM-Cards sind
     // frisch und haben die .alpha-hidden-Klasse noch nicht).
+    if (state.lastNavKey === targetKey) NavHistory.settle();
     applyAlphaFilter();
     {
       const l = state.libraries.find(x => x.id == state.currentLibrary);

@@ -1169,3 +1169,7 @@ Wiederkehrende Server-Abfragen laufen über `pollEvery(fn, ms)` (`helpers.js`): 
 entfällt, solange die vorige Anfrage noch offen ist. Mit `setInterval` stapelten sich bei
 langsamem Server (Antworten > 50 s) die Anfragen. `fn` muss ein Promise liefern, das erst
 nach der Antwort erfüllt ist; beendet wird weiter mit `clearInterval`.
+
+## Browser-„Zurück" (`navhistory.js`, seit 1.7.19)
+- `loadItems()` ruft `NavHistory.record()`/`settle()`; der Verlaufseintrag hält eine Kopie der Nav-Felder (`FIELDS`). **Neue Nav-Felder in `state` dort ergänzen**, sonst stellt „Zurück" sie nicht wieder her.
+- Offene `<dialog>`, Bildbetrachter und Menü liegen als ein Zusatzeintrag obenauf; „Zurück" schließt sie (Dialoge per `cancel` + `close()`). Neue Overlays, die kein `<dialog>` sind, in `overlayOpen()`/`closeTopOverlay()` eintragen.
